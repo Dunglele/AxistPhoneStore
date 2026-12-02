@@ -1,0 +1,339 @@
+{
+  "environment": {
+    "timestamp": "2026-12-02T08:15:06.958Z",
+    "seed": 20261202,
+    "database": "axist_benchmark_db",
+    "mongoVersion": "8.0.38",
+    "nodeVersion": "v26.11.1",
+    "platform": "linux 7.0.0-44-generic (x64)",
+    "cpuModel": "Intel(R) Xeon(R) CPU E3-1505M v5 @ 2.80GHz",
+    "cpuCores": 8,
+    "totalMemoryGb": 14.69,
+    "warmupRuns": 3,
+    "measuredRuns": 20,
+    "dataset": {
+      "categories": 10,
+      "products": 50000,
+      "devices": 20000,
+      "deviceEvents": 60000,
+      "orders": 20000,
+      "payments": 20000
+    },
+    "timings": {
+      "seedDurationMs": 5907.43,
+      "indexBuildMs": 2095.24
+    }
+  },
+  "queries": [
+    {
+      "id": "Q1_DYNAMIC_SPEC_CAT",
+      "label": "Dynamic Spec + Category (50k products)",
+      "collection": "products",
+      "beforeIndex": {
+        "explain": {
+          "winningStage": "COLLSCAN",
+          "indexName": null,
+          "executionTimeMillis": 42,
+          "nReturned": 20,
+          "totalDocsExamined": 50000,
+          "totalKeysExamined": 0
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 34.41,
+          "p50Ms": 37.46,
+          "p95Ms": 58.69,
+          "meanMs": 42.41,
+          "maxMs": 62.49
+        }
+      },
+      "afterIndex": {
+        "explain": {
+          "winningStage": "IXSCAN",
+          "indexName": "idx_products_specs_wildcard",
+          "executionTimeMillis": 8,
+          "nReturned": 20,
+          "totalDocsExamined": 220,
+          "totalKeysExamined": 220
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 2.99,
+          "p50Ms": 3.48,
+          "p95Ms": 4.02,
+          "meanMs": 3.48,
+          "maxMs": 4.66
+        }
+      },
+      "speedupP50x": 10.76,
+      "speedupP95x": 14.6,
+      "docsExaminedReductionPct": 99.56
+    },
+    {
+      "id": "Q2_WILDCARD_SPEC",
+      "label": "Wildcard Spec Filter (50k products)",
+      "collection": "products",
+      "beforeIndex": {
+        "explain": {
+          "winningStage": "COLLSCAN",
+          "indexName": null,
+          "executionTimeMillis": 38,
+          "nReturned": 20,
+          "totalDocsExamined": 50000,
+          "totalKeysExamined": 0
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 36.95,
+          "p50Ms": 45.5,
+          "p95Ms": 57.37,
+          "meanMs": 46.79,
+          "maxMs": 67.31
+        }
+      },
+      "afterIndex": {
+        "explain": {
+          "winningStage": "IXSCAN",
+          "indexName": "idx_products_specs_wildcard",
+          "executionTimeMillis": 1,
+          "nReturned": 20,
+          "totalDocsExamined": 220,
+          "totalKeysExamined": 220
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 3.42,
+          "p50Ms": 5.6,
+          "p95Ms": 10.04,
+          "meanMs": 6.31,
+          "maxMs": 10.88
+        }
+      },
+      "speedupP50x": 8.13,
+      "speedupP95x": 5.71,
+      "docsExaminedReductionPct": 99.56
+    },
+    {
+      "id": "Q3_IMEI_LOOKUP",
+      "label": "IMEI Exact Lookup (20k devices)",
+      "collection": "devices",
+      "beforeIndex": {
+        "explain": {
+          "winningStage": "COLLSCAN",
+          "indexName": null,
+          "executionTimeMillis": 22,
+          "nReturned": 1,
+          "totalDocsExamined": 20000,
+          "totalKeysExamined": 0
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 11.15,
+          "p50Ms": 12.41,
+          "p95Ms": 14.84,
+          "meanMs": 12.99,
+          "maxMs": 19.76
+        }
+      },
+      "afterIndex": {
+        "explain": {
+          "winningStage": "EXPRESS_IXSCAN",
+          "indexName": "uq_devices_identifiers",
+          "executionTimeMillis": 1,
+          "nReturned": 1,
+          "totalDocsExamined": 1,
+          "totalKeysExamined": 1
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 1.9,
+          "p50Ms": 3.28,
+          "p95Ms": 7.18,
+          "meanMs": 3.82,
+          "maxMs": 10.93
+        }
+      },
+      "speedupP50x": 3.78,
+      "speedupP95x": 2.07,
+      "docsExaminedReductionPct": 100
+    },
+    {
+      "id": "Q4_DEVICE_TIMELINE",
+      "label": "Device Event Timeline (60k events)",
+      "collection": "device_events",
+      "beforeIndex": {
+        "explain": {
+          "winningStage": "COLLSCAN",
+          "indexName": null,
+          "executionTimeMillis": 43,
+          "nReturned": 3,
+          "totalDocsExamined": 60000,
+          "totalKeysExamined": 0
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 32.85,
+          "p50Ms": 36.01,
+          "p95Ms": 51.42,
+          "meanMs": 39.98,
+          "maxMs": 53.86
+        }
+      },
+      "afterIndex": {
+        "explain": {
+          "winningStage": "IXSCAN",
+          "indexName": "idx_device_events_timeline",
+          "executionTimeMillis": 3,
+          "nReturned": 3,
+          "totalDocsExamined": 3,
+          "totalKeysExamined": 3
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 1.46,
+          "p50Ms": 1.77,
+          "p95Ms": 6.42,
+          "meanMs": 2.85,
+          "maxMs": 7.02
+        }
+      },
+      "speedupP50x": 20.34,
+      "speedupP95x": 8.01,
+      "docsExaminedReductionPct": 100
+    },
+    {
+      "id": "Q5_AGG_CASHFLOW_VN",
+      "label": "Cash-Flow Pipeline 7d VN TZ (20k pay)",
+      "collection": "payments",
+      "beforeIndex": {
+        "explain": {
+          "winningStage": "COLLSCAN",
+          "indexName": null,
+          "executionTimeMillis": 20,
+          "nReturned": 7,
+          "totalDocsExamined": 20000,
+          "totalKeysExamined": 0
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 20.16,
+          "p50Ms": 33.89,
+          "p95Ms": 54.56,
+          "meanMs": 36.28,
+          "maxMs": 62.71
+        }
+      },
+      "afterIndex": {
+        "explain": {
+          "winningStage": "IXSCAN",
+          "indexName": "idx_payments_status_succeededAt",
+          "executionTimeMillis": 12,
+          "nReturned": 7,
+          "totalDocsExamined": 1476,
+          "totalKeysExamined": 1476
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 9.22,
+          "p50Ms": 10.11,
+          "p95Ms": 13.33,
+          "meanMs": 10.49,
+          "maxMs": 13.76
+        }
+      },
+      "speedupP50x": 3.35,
+      "speedupP95x": 4.09,
+      "docsExaminedReductionPct": 92.62
+    },
+    {
+      "id": "Q6_AGG_REVENUE_VN",
+      "label": "Revenue Pipeline 7d VN TZ (20k orders)",
+      "collection": "orders",
+      "beforeIndex": {
+        "explain": {
+          "winningStage": "COLLSCAN",
+          "indexName": null,
+          "executionTimeMillis": 28,
+          "nReturned": 7,
+          "totalDocsExamined": 20000,
+          "totalKeysExamined": 0
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 21.75,
+          "p50Ms": 29.35,
+          "p95Ms": 38.42,
+          "meanMs": 31.46,
+          "maxMs": 61.89
+        }
+      },
+      "afterIndex": {
+        "explain": {
+          "winningStage": "IXSCAN",
+          "indexName": "idx_orders_status_fulfilledAt",
+          "executionTimeMillis": 9,
+          "nReturned": 7,
+          "totalDocsExamined": 1436,
+          "totalKeysExamined": 1436
+        },
+        "latency": {
+          "runs": 20,
+          "warmup": 3,
+          "minMs": 8.64,
+          "p50Ms": 10.11,
+          "p95Ms": 12.96,
+          "meanMs": 10.65,
+          "maxMs": 15.13
+        }
+      },
+      "speedupP50x": 2.9,
+      "speedupP95x": 2.96,
+      "docsExaminedReductionPct": 92.82
+    }
+  ],
+  "concurrency": [
+    {
+      "scenario": "Concurrency 2/1 (Last Device Race)",
+      "initialStock": 1,
+      "totalRequests": 2,
+      "parallelism": 2,
+      "succeeded": 1,
+      "outOfStock": 1,
+      "transientConflict": 0,
+      "otherErrors": 0,
+      "finalStock": 0,
+      "finalReserved": 1,
+      "uniqueReservedOrderCount": 1,
+      "oversellCount": 0,
+      "invariantsPassed": true,
+      "durationMs": 60.7
+    },
+    {
+      "scenario": "Concurrency 101/100 (Oversell Stress)",
+      "initialStock": 100,
+      "totalRequests": 101,
+      "parallelism": 25,
+      "succeeded": 100,
+      "outOfStock": 1,
+      "transientConflict": 0,
+      "otherErrors": 0,
+      "finalStock": 0,
+      "finalReserved": 100,
+      "uniqueReservedOrderCount": 100,
+      "oversellCount": 0,
+      "invariantsPassed": true,
+      "durationMs": 1478.18
+    }
+  ]
+}

@@ -1,51 +1,94 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { cookieName, verifyToken } from '../config/session.js';
 import { getUserById } from '../services/user.service.js';
+import type { UserDTO } from '../services/user.service.js';
+import { AppError } from '../contracts/types.js';
 
 declare global {
   namespace Express {
     interface Request {
-      user?: Record<string, any>;
+      user?: UserDTO;
     }
   }
 }
 
-export const requireToken: RequestHandler = async (req, res, next) => {
+function extractToken(req: Request): string | null {
   const authHeader = req.headers.authorization;
-  let token = (typeof authHeader === 'string' && authHeader.startsWith('Bearer '))
-    ? authHeader.slice(7).trim()
-    : null;
-
-  if (!token) {
-    const cookie = (req.headers.cookie || '').split(';').map(value => value.trim()).find(value => value.startsWith(cookieName + '='));
-    if (cookie) token = cookie.slice(cookieName.length + 1);
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const t = authHeader.slice(7).trim();
+    if (t) return t;
   }
 
+  const cookie = (req.headers.cookie || '')
+    .split(';')
+    .map((value) => value.trim())
+    .find((value) => value.startsWith(`${cookieName}=`));
+  if (cookie) {
+    const val = cookie.slice(cookieName.length + 1).trim();
+    if (val) return val;
+  }
+
+  return null;
+}
+
+export const requireToken: RequestHandler = async (req, res, next) => {
+  try {
+    const token = extractToken(req);
+    if (!token) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục.');
+    }
+
+    let subject: string;
+    let tokenSessionVersion: number;
+    try {
+      const payload = verifyToken(token);
+      if (!payload.sub || !/^[a-f0-9]{24}$/i.test(payload.sub)) {
+        throw new Error('Invalid subject');
+      }
+      subject = payload.sub;
+      tokenSessionVersion = payload.sv;
+    } catch {
+      throw new AppError(401, 'INVALID_SESSION', 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+    }
+
+    const user = await getUserById(subject);
+    if (!user) {
+      throw new AppError(401, 'ACCOUNT_NOT_FOUND', 'Tài khoản không còn tồn tại.');
+    }
+
+    if (!user.active) {
+      throw new AppError(401, 'ACCOUNT_INACTIVE', 'Tài khoản đã bị khóa. Phiên đăng nhập đã bị thu hồi.');
+    }
+
+    if (tokenSessionVersion !== user.sessionVersion) {
+      throw new AppError(401, 'SESSION_REVOKED', 'Quyền hạn hoặc tài khoản đã thay đổi. Vui lòng đăng nhập lại.');
+    }
+
+    req.user = user;
+    res.locals.user = user;
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const optionalToken: RequestHandler = async (req, res, next) => {
+  const token = extractToken(req);
   if (!token) {
-    res.status(401).json({ message: 'Sign in to continue.' });
+    next();
     return;
   }
-
-  let subject: string;
   try {
     const payload = verifyToken(token);
-    const rawSub = typeof payload === 'object' && payload !== null
-      ? (payload.sub || (payload as Record<string, any>).id)
-      : null;
-    if (typeof rawSub !== 'string' || !/^[a-f0-9]{24}$/i.test(rawSub)) throw new Error();
-    subject = rawSub;
+    if (payload.sub && /^[a-f0-9]{24}$/i.test(payload.sub)) {
+      const user = await getUserById(payload.sub);
+      if (user && user.active && payload.sv === user.sessionVersion) {
+        req.user = user;
+        res.locals.user = user;
+      }
+    }
   } catch {
-    res.status(401).json({ message: 'Sign in to continue.' });
-    return;
+    // Ignore invalid optional tokens on public endpoints
   }
-
-  const user = await getUserById(subject);
-  if (!user) {
-    res.status(401).json({ message: 'Account no longer exists.' });
-    return;
-  }
-
-  req.user = user;
-  res.locals.user = user;
   next();
 };

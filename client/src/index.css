@@ -1,15 +1,16 @@
 @import "tailwindcss";
 @import "./styles/shadcn.css";
-@import "@fontsource-variable/geist/index.css";
+@import "./styles/storekit.css";
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
-    font-family: "Geist Variable", sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    font-family: var(--font-text);
+    margin: 0;
+    overflow-x: clip;
   }
 }

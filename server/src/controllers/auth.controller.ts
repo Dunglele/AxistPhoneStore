@@ -1,66 +1,78 @@
 import type { Request, Response, NextFunction } from 'express';
 import { registerUser, authenticateUser } from '../services/auth.service.js';
 import { cookieName, cookieOptions } from '../config/session.js';
+import { AppError } from '../contracts/types.js';
+import { assertNoDangerousKeys } from '../utils/sanitize.js';
+
+const COOKIE_MAX_AGE_MS = 8 * 3600_000;
 
 export async function signup(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const { name, email, password } = req.body ?? {};
-  if (
-    typeof name !== 'string' || !name.trim() || name.trim().length > 100 ||
-    typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-    typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 72
-  ) {
-    res.status(400).json({ message: 'Check your account details. New passwords require at least 8 characters and at most 72 bytes.' });
-    return;
-  }
-
   try {
-    const result = await registerUser({ name: name.trim(), email: email.trim(), password });
-    res.cookie(cookieName, result.token, { ...cookieOptions, maxAge: 3600000 });
+    assertNoDangerousKeys(req.body ?? {}, 2);
+    const { name, email, password } = (req.body ?? {}) as Record<string, unknown>;
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      name.trim().length > 100 ||
+      typeof email !== 'string' ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof password !== 'string' ||
+      password.length < 8 ||
+      Buffer.byteLength(password) > 72
+    ) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'Vui lòng kiểm tra thông tin đăng ký. Mật khẩu mới phải từ 8 ký tự trở lên và tối đa 72 byte.',
+      );
+    }
+
+    const result = await registerUser({
+      name: name.trim(),
+      email: email.trim(),
+      password,
+    });
+    res.cookie(cookieName, result.token, { ...cookieOptions, maxAge: COOKIE_MAX_AGE_MS });
     res.status(201).json({
       success: true,
-      message: 'User registered successfully',
+      message: 'Đăng ký tài khoản thành công.',
       user: result.user,
-      token: result.token
+      token: result.token,
     });
-  } catch (err: unknown) {
-    if (err && typeof err === 'object') {
-      const errorObj = err as { statusCode?: number; code?: number; message?: string };
-      if (errorObj.statusCode === 409 || errorObj.code === 11000) {
-        res.status(409).json({ message: errorObj.message || 'An account already uses that email.' });
-        return;
-      }
-    }
+  } catch (err) {
     next(err);
   }
 }
 
 export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const { email, password } = req.body ?? {};
-  if (
-    typeof email !== 'string' || !email.trim() || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-    typeof password !== 'string' || !password || Buffer.byteLength(password) > 72
-  ) {
-    res.status(400).json({ message: 'Invalid email or password format.' });
-    return;
-  }
-
   try {
-    const result = await authenticateUser({ email: email.trim(), password });
-    res.cookie(cookieName, result.token, { ...cookieOptions, maxAge: 3600000 });
+    assertNoDangerousKeys(req.body ?? {}, 2);
+    const { email, password } = (req.body ?? {}) as Record<string, unknown>;
+    if (
+      typeof email !== 'string' ||
+      !email.trim() ||
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      typeof password !== 'string' ||
+      !password ||
+      Buffer.byteLength(password) > 72
+    ) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Định dạng email hoặc mật khẩu không hợp lệ.');
+    }
+
+    const result = await authenticateUser({
+      email: email.trim(),
+      password,
+    });
+    res.cookie(cookieName, result.token, { ...cookieOptions, maxAge: COOKIE_MAX_AGE_MS });
     res.status(200).json({
       success: true,
-      message: 'User logged in successfully',
+      message: 'Đăng nhập thành công.',
       user: result.user,
-      token: result.token
+      token: result.token,
     });
-  } catch (err: unknown) {
-    if (err && typeof err === 'object') {
-      const errorObj = err as { statusCode?: number; message?: string };
-      if (errorObj.statusCode === 401) {
-        res.status(401).json({ message: errorObj.message || 'Invalid email or password.' });
-        return;
-      }
-    }
+  } catch (err) {
     next(err);
   }
 }

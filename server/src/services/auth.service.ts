@@ -1,9 +1,13 @@
 import bcrypt from 'bcryptjs';
 import { User } from '../models/user.model.js';
+import { Customer } from '../models/core.models.js';
 import { issueToken } from '../config/session.js';
+import { AppError } from '../contracts/types.js';
+import { toUserDTO } from './user.service.js';
+import type { UserDTO } from './user.service.js';
+import { normalizeEmail } from '../utils/sanitize.js';
 
 // Precomputed 12-round bcrypt hash constant for constant-time comparison on unknown user
-// Eliminates cold-start startup delay from top-level await bcrypt.hash()
 const DUMMY_HASH = '$2b$12$29KBqVmSTgDWx5KlespVgumNt2B.x7kbhflZRvnqprab6KH4Ukqia';
 
 export { issueToken };
@@ -19,65 +23,71 @@ export interface AuthenticateUserInput {
   password: string;
 }
 
-export interface AuthUserSummary {
-  _id: unknown;
-  name: string;
-  email: string;
-  role: string;
-}
-
 export interface AuthSessionResult {
-  user: AuthUserSummary;
+  user: UserDTO;
   token: string;
 }
 
-export async function registerUser({ name, email, password }: RegisterUserInput): Promise<AuthSessionResult> {
-  const address = email.trim().toLowerCase();
+export async function registerUser({
+  name,
+  email,
+  password,
+}: RegisterUserInput): Promise<AuthSessionResult> {
+  const address = normalizeEmail(email);
+  const trimmedName = name.trim();
   const passwordHash = await bcrypt.hash(password, 12);
 
-  try {
-    const user = await User.create({
-      name: name.trim(),
-      email: address,
-      passwordHash
+  // Link existing customer profile by email or create a new Customer document
+  let customer = await Customer.findOne({ emailNormalized: address });
+  if (!customer) {
+    customer = await Customer.create({
+      fullName: trimmedName,
+      emailNormalized: address,
+      addresses: [],
     });
-    const token = issueToken(String(user._id));
-    return {
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      },
-      token
-    };
+  }
+
+  try {
+    // Public signup ALWAYS assigns 'customer' role; never trusts client-supplied roles
+    const user = await User.create({
+      name: trimmedName,
+      email: address,
+      passwordHash,
+      role: 'customer',
+      roles: ['customer'],
+      canViewCost: false,
+      customerId: customer._id,
+      active: true,
+      sessionVersion: 1,
+    });
+    const dto = toUserDTO(user.toObject());
+    const token = issueToken(dto._id, dto.sessionVersion);
+    return { user: dto, token };
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'code' in err && (err as { code: number }).code === 11000) {
-      const error = Object.assign(new Error('An account already uses that email.'), { statusCode: 409, code: 11000 });
-      throw error;
+      throw new AppError(409, 'EMAIL_ALREADY_EXISTS', 'Email này đã được sử dụng cho một tài khoản khác.', {
+        email: 'Email đã tồn tại.',
+      });
     }
     throw err;
   }
 }
 
-export async function authenticateUser({ email, password }: AuthenticateUserInput): Promise<AuthSessionResult> {
-  const address = email.trim().toLowerCase();
+export async function authenticateUser({
+  email,
+  password,
+}: AuthenticateUserInput): Promise<AuthSessionResult> {
+  const address = normalizeEmail(email);
   const user = await User.findOne({ email: address }).select('+passwordHash');
 
+  // Always run bcrypt.compare in constant time to prevent user enumeration
   const matches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !matches) {
-    const error = Object.assign(new Error('Invalid email or password.'), { statusCode: 401 });
-    throw error;
+  // Generic error for unknown user, wrong password, OR deactivated account
+  if (!user || !matches || !user.active) {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Email hoặc mật khẩu không đúng.');
   }
 
-  const token = issueToken(String(user._id));
-  return {
-    user: {
-      _id: user._id,
-      name: user.name,
-      email: user.email,
-      role: user.role
-    },
-    token
-  };
+  const dto = toUserDTO(user.toObject());
+  const token = issueToken(dto._id, dto.sessionVersion);
+  return { user: dto, token };
 }

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="bg-des" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2c241d"/>
+      <stop offset="100%" stop-color="#0d0b0a"/>
+    </linearGradient>
+    <linearGradient id="frame-des" x1="120" y1="44" x2="280" y2="356" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e3cbb5"/>
+      <stop offset="50%" stop-color="#c5a98e"/>
+      <stop offset="100%" stop-color="#9e8268"/>
+    </linearGradient>
+    <linearGradient id="back-des" x1="126" y1="50" x2="274" y2="350" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d4bda7"/>
+      <stop offset="55%" stop-color="#bfa288"/>
+      <stop offset="100%" stop-color="#a88c72"/>
+    </linearGradient>
+    <radialGradient id="lens" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#29384a"/>
+      <stop offset="55%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#000000"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="transparent"/>
+  <ellipse cx="200" cy="366" rx="92" ry="12" fill="#000" fill-opacity="0.14"/>
+  <!-- Outer Titanium Frame -->
+  <rect x="122" y="42" width="156" height="314" rx="34" fill="url(#frame-des)"/>
+  <!-- Inner Matte Glass Back -->
+  <rect x="127" y="47" width="146" height="304" rx="30" fill="url(#back-des)"/>
+  <!-- Camera Island -->
+  <rect x="139" y="59" width="76" height="78" rx="20" fill="#b4967c" stroke="#dfcab6" stroke-width="1.5"/>
+  <!-- Lenses -->
+  <circle cx="160" cy="80" r="14" fill="#d9c2ac" stroke="#967a61" stroke-width="1.5"/>
+  <circle cx="160" cy="80" r="10.5" fill="url(#lens)"/>
+  <circle cx="157" cy="77" r="2.5" fill="#7aa7d9" fill-opacity="0.65"/>
+
+  <circle cx="160" cy="116" r="14" fill="#d9c2ac" stroke="#967a61" stroke-width="1.5"/>
+  <circle cx="160" cy="116" r="10.5" fill="url(#lens)"/>
+  <circle cx="157" cy="113" r="2.5" fill="#7aa7d9" fill-opacity="0.65"/>
+
+  <circle cx="195" cy="98" r="14" fill="#d9c2ac" stroke="#967a61" stroke-width="1.5"/>
+  <circle cx="195" cy="98" r="10.5" fill="url(#lens)"/>
+  <circle cx="192" cy="95" r="2.5" fill="#7aa7d9" fill-opacity="0.65"/>
+
+  <!-- Flash & LiDAR -->
+  <circle cx="195" cy="73" r="5.5" fill="#f7ebd7"/>
+  <circle cx="195" cy="123" r="5.5" fill="#2b2623"/>
+
+  <!-- Subtle Center Emblem -->
+  <circle cx="200" cy="200" r="18" fill="#8f745c" fill-opacity="0.22"/>
+  <path d="M193 206 L200 190 L207 206 M195.5 201 H204.5" stroke="#fff" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Side Buttons -->
+  <rect x="119" y="106" width="3" height="24" rx="1.5" fill="#a88c72"/>
+  <rect x="119" y="142" width="3" height="40" rx="1.5" fill="#a88c72"/>
+  <rect x="278" y="128" width="3" height="48" rx="1.5" fill="#a88c72"/>
+</svg>

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="686" viewBox="0 0 980 686" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect width="980" height="686" fill="#FFFFFF" rx="12" />
+  <text x="36" y="38" fill="#1D1D1F" font-size="20" font-weight="700">AxistPhoneStore — MongoDB 8.0.38 Benchmark (Before vs After Indexing)</text>
+  <text x="36" y="60" fill="#6E6E73" font-size="12">Dataset: 50,000 products · 20,000 devices · 60,000 device_events · 20,000 orders · 20,000 payments | Seed: 20261202 | 3 warm-up + 20 measured runs</text>
+
+  <!-- Legend -->
+  <rect x="270" y="72" width="12" height="12" rx="2" fill="#D2D2D7" />
+  <text x="288" y="82" fill="#424245" font-size="11">Before Index (COLLSCAN p95)</text>
+  <rect x="470" y="72" width="12" height="12" rx="2" fill="#0071E3" />
+  <text x="488" y="82" fill="#0071E3" font-size="11" font-weight="600">After Index (IXSCAN p95)</text>
+
+  
+    <g transform="translate(0, 95)">
+      <text x="256" y="20" text-anchor="end" fill="#1D1D1F" font-size="13" font-weight="600">Dynamic Spec + Category (50k products)</text>
+      <text x="256" y="37" text-anchor="end" fill="#6E6E73" font-size="11">products | COLLSCAN → IXSCAN</text>
+      <text x="256" y="52" text-anchor="end" fill="#0071E3" font-size="11" font-weight="600">14.6x faster (p95) · -99.56% docs</text>
+
+      <!-- Before Index Bar (p95) -->
+      <rect x="270" y="8" width="570.0" height="18" rx="4" fill="#D2D2D7" />
+      <text x="848.0" y="21" fill="#424245" font-size="11" font-weight="500">Before: p95=58.69ms (p50=37.46ms)</text>
+
+      <!-- After Index Bar (p95) -->
+      <rect x="270" y="31" width="39.0" height="18" rx="4" fill="#0071E3" />
+      <text x="317.0" y="44" fill="#0071E3" font-size="11" font-weight="700">After: p95=4.02ms (p50=3.48ms)</text>
+    </g>
+
+    <g transform="translate(0, 171)">
+      <text x="256" y="20" text-anchor="end" fill="#1D1D1F" font-size="13" font-weight="600">Wildcard Spec Filter (50k products)</text>
+      <text x="256" y="37" text-anchor="end" fill="#6E6E73" font-size="11">products | COLLSCAN → IXSCAN</text>
+      <text x="256" y="52" text-anchor="end" fill="#0071E3" font-size="11" font-weight="600">5.71x faster (p95) · -99.56% docs</text>
+
+      <!-- Before Index Bar (p95) -->
+      <rect x="270" y="8" width="557.2" height="18" rx="4" fill="#D2D2D7" />
+      <text x="835.2" y="21" fill="#424245" font-size="11" font-weight="500">Before: p95=57.37ms (p50=45.5ms)</text>
+
+      <!-- After Index Bar (p95) -->
+      <rect x="270" y="31" width="97.5" height="18" rx="4" fill="#0071E3" />
+      <text x="375.5" y="44" fill="#0071E3" font-size="11" font-weight="700">After: p95=10.04ms (p50=5.6ms)</text>
+    </g>
+
+    <g transform="translate(0, 247)">
+      <text x="256" y="20" text-anchor="end" fill="#1D1D1F" font-size="13" font-weight="600">IMEI Exact Lookup (20k devices)</text>
+      <text x="256" y="37" text-anchor="end" fill="#6E6E73" font-size="11">devices | COLLSCAN → EXPRESS_IXSCAN</text>
+      <text x="256" y="52" text-anchor="end" fill="#0071E3" font-size="11" font-weight="600">2.07x faster (p95) · -100% docs</text>
+
+      <!-- Before Index Bar (p95) -->
+      <rect x="270" y="8" width="144.1" height="18" rx="4" fill="#D2D2D7" />
+      <text x="422.1" y="21" fill="#424245" font-size="11" font-weight="500">Before: p95=14.84ms (p50=12.41ms)</text>
+
+      <!-- After Index Bar (p95) -->
+      <rect x="270" y="31" width="69.7" height="18" rx="4" fill="#0071E3" />
+      <text x="347.7" y="44" fill="#0071E3" font-size="11" font-weight="700">After: p95=7.18ms (p50=3.28ms)</text>
+    </g>
+
+    <g transform="translate(0, 323)">
+      <text x="256" y="20" text-anchor="end" fill="#1D1D1F" font-size="13" font-weight="600">Device Event Timeline (60k events)</text>
+      <text x="256" y="37" text-anchor="end" fill="#6E6E73" font-size="11">device_events | COLLSCAN → IXSCAN</text>
+      <text x="256" y="52" text-anchor="end" fill="#0071E3" font-size="11" font-weight="600">8.01x faster (p95) · -100% docs</text>
+
+      <!-- Before Index Bar (p95) -->
+      <rect x="270" y="8" width="499.4" height="18" rx="4" fill="#D2D2D7" />
+      <text x="777.4" y="21" fill="#424245" font-size="11" font-weight="500">Before: p95=51.42ms (p50=36.01ms)</text>
+
+      <!-- After Index Bar (p95) -->
+      <rect x="270" y="31" width="62.4" height="18" rx="4" fill="#0071E3" />
+      <text x="340.4" y="44" fill="#0071E3" font-size="11" font-weight="700">After: p95=6.42ms (p50=1.77ms)</text>
+    </g>
+
+    <g transform="translate(0, 399)">
+      <text x="256" y="20" text-anchor="end" fill="#1D1D1F" font-size="13" font-weight="600">Cash-Flow Pipeline 7d VN TZ (20k pay)</text>
+      <text x="256" y="37" text-anchor="end" fill="#6E6E73" font-size="11">payments | COLLSCAN → IXSCAN</text>
+      <text x="256" y="52" text-anchor="end" fill="#0071E3" font-size="11" font-weight="600">4.09x faster (p95) · -92.62% docs</text>
+
+      <!-- Before Index Bar (p95) -->
+      <rect x="270" y="8" width="529.9" height="18" rx="4" fill="#D2D2D7" />
+      <text x="807.9" y="21" fill="#424245" font-size="11" font-weight="500">Before: p95=54.56ms (p50=33.89ms)</text>
+
+      <!-- After Index Bar (p95) -->
+      <rect x="270" y="31" width="129.5" height="18" rx="4" fill="#0071E3" />
+      <text x="407.5" y="44" fill="#0071E3" font-size="11" font-weight="700">After: p95=13.33ms (p50=10.11ms)</text>
+    </g>
+
+    <g transform="translate(0, 475)">
+      <text x="256" y="20" text-anchor="end" fill="#1D1D1F" font-size="13" font-weight="600">Revenue Pipeline 7d VN TZ (20k orders)</text>
+      <text x="256" y="37" text-anchor="end" fill="#6E6E73" font-size="11">orders | COLLSCAN → IXSCAN</text>
+      <text x="256" y="52" text-anchor="end" fill="#0071E3" font-size="11" font-weight="600">2.96x faster (p95) · -92.82% docs</text>
+
+      <!-- Before Index Bar (p95) -->
+      <rect x="270" y="8" width="373.1" height="18" rx="4" fill="#D2D2D7" />
+      <text x="651.1" y="21" fill="#424245" font-size="11" font-weight="500">Before: p95=38.42ms (p50=29.35ms)</text>
+
+      <!-- After Index Bar (p95) -->
+      <rect x="270" y="31" width="125.9" height="18" rx="4" fill="#0071E3" />
+      <text x="403.9" y="44" fill="#0071E3" font-size="11" font-weight="700">After: p95=12.96ms (p50=10.11ms)</text>
+    </g>
+
+  <line x1="36" y1="561" x2="944" y2="561" stroke="#E5E5EA" stroke-width="1" />
+  
+    <g transform="translate(36, 573)">
+      <rect x="0" y="0" width="444" height="84" rx="10" fill="#F5F5F7" stroke="#E5E5EA" stroke-width="1" />
+      <text x="16" y="24" fill="#1D1D1F" font-size="13" font-weight="700">Concurrency 2/1 (Last Device Race)</text>
+      <text x="428" y="24" text-anchor="end" fill="#15803D" font-size="12" font-weight="700">PASS · 0 OVERSELL</text>
+      <text x="16" y="47" fill="#424245" font-size="12">Succeeded: 1/1 · Out-of-Stock: 1 · Conflict: 0</text>
+      <text x="16" y="68" fill="#6E6E73" font-size="11">Final stock=0, reserved=1, uniqueOrders=1 (60.7ms)</text>
+    </g>
+
+    <g transform="translate(498, 573)">
+      <rect x="0" y="0" width="444" height="84" rx="10" fill="#F5F5F7" stroke="#E5E5EA" stroke-width="1" />
+      <text x="16" y="24" fill="#1D1D1F" font-size="13" font-weight="700">Concurrency 101/100 (Oversell Stress)</text>
+      <text x="428" y="24" text-anchor="end" fill="#15803D" font-size="12" font-weight="700">PASS · 0 OVERSELL</text>
+      <text x="16" y="47" fill="#424245" font-size="12">Succeeded: 100/100 · Out-of-Stock: 1 · Conflict: 0</text>
+      <text x="16" y="68" fill="#6E6E73" font-size="11">Final stock=0, reserved=100, uniqueOrders=100 (1478.18ms)</text>
+    </g>
+</svg>
