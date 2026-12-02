@@ -41,7 +41,8 @@
 - **Phân tách rõ ràng `Product` → `SKU (Variant)` → `Device (IMEI/Serial)`:** Theo dõi toàn bộ vòng đời vật lý của từng chiếc máy qua sổ sự kiện bất biến `device_events` (*nhập kho → giữ chỗ → bán/giao → bảo hành giữ hộ → thu cũ kiểm định → tái bán*).
 - **Chống bán vượt tồn kho tuyệt đối (ACID Snapshot Transactions):** Giữ chỗ nguyên tử `stock >= qty` kết hợp cập nhật trạng thái `devices` trong cùng một MongoDB Replica Set Transaction; đã kiểm chứng tranh chấp `2/1` và `101/100` với **0 oversell**.
 - **Tài chính chuẩn xác & Kiểm soát nội bộ (Maker-Checker):** Toàn bộ tiền tệ lưu bằng `Decimal128` (VND), giá do server quyết định (authoritative pricing), snapshot giá vốn theo từng thiết bị, tách bạch người lập / người duyệt trên PO, kiểm kê, chốt ca, đổi trả và thu cũ.
-- **Trải nghiệm người dùng toàn diện & Hiệu năng mượt mà:** Giao diện Storefront theo hệ thống thiết kế Apple StoreKit (`#f5f5f7`, `28px` radius, `#0071e3`, logo thương hiệu monochrome tối giản, Mega Dropdown 60fps+), **Trung tâm tài khoản 6 phân hệ** cho khách đăng nhập, **Hero CMS** chỉnh sửa trực tiếp tiêu đề (`#store-hero-heading`), mô tả phụ (`.sk-hero-sub`), ảnh carousel & độ trong suốt có xem trước live + cảnh báo tương phản WCAG, **Upload ảnh Signed Cloudinary qua Backend** (không lộ secret), form thêm/sửa sản phẩm cô lập state (`ProductEditorModal`) không giật lag và **phân trang thống nhất (`PaginationBar`) trên toàn bộ 18 màn hình danh sách/bảng**.
+- **Trải nghiệm người dùng toàn diện, Storefront Builder & Hiệu năng mượt mà:** Giao diện Storefront theo hệ thống thiết kế Apple StoreKit (`#f5f5f7`, `28px` radius, `#0071e3`, logo thương hiệu monochrome tối giản, Mega Dropdown 60fps+), **Trung tâm tài khoản 6 phân hệ** cho khách đăng nhập, **Storefront CMS (`/dashboard/storefront`)** cho phép chỉnh sửa toàn bộ các section kệ **`sk-shelf`** (thêm mới theo 4 mẫu, sắp xếp thứ tự, bật/tắt, chọn nguồn sản phẩm động/thủ công, tùy biến thẻ Editorial & cột 2 thẻ xếp chồng `313×240`, tùy biến kệ sản phẩm liên quan) và **Hero Carousel** kèm xem trước WYSIWYG trực tiếp, **Upload ảnh Signed Cloudinary qua Backend** (không lộ secret), form thêm/sửa sản phẩm cô lập state (`ProductEditorModal`) không giật lag và **phân trang thống nhất (`PaginationBar`) trên toàn bộ 18 màn hình danh sách/bảng**.
+- **Axist SEO Suite chuẩn Plugin WordPress (Yoast SEO / Rank Math — `/dashboard/seo`):** Quản trị toàn diện SEO On-page & Technical SEO gồm **SEO Audit tự động (chấm điểm 0–100)**, trình chỉnh sửa Snippet có **xem trước Google SERP Desktop/Mobile & thẻ chia sẻ Facebook/Zalo**, hộp tối ưu SEO riêng cho từng sản phẩm tích hợp sẵn trong `ProductEditorModal` (kèm nút tự động tối ưu hàng loạt), xuất **Schema.org JSON-LD** (`MobilePhoneStore`, `WebSite SearchAction`, `Product + Offer VND`, `CollectionPage`, `BreadcrumbList`), **XML Sitemap động (`/sitemap.xml`)**, **`robots.txt` động (`/robots.txt`)**, xác minh Google/Bing Webmaster và **Redirect Manager 301/302**.
 - **Báo cáo tài chính & Phân tích trực quan:** Biểu đồ miền (AreaChart gradient) dòng tiền theo chuỗi ngày liên tục (`dailySeries`) & biểu đồ cột (BarChart) sản phẩm bán chạy bằng Recharts theo múi giờ `Asia/Ho_Chi_Minh`, đi kèm bộ lệnh seed 30 sản phẩm đa dạng và 26 ngày dữ liệu phân tích lịch sử.
 
 ```mermaid
@@ -170,8 +171,8 @@ Toàn bộ 7 tài khoản vai trò được tạo tự động qua lệnh `npm -
 
 | Vai trò | Họ tên | Email đăng nhập | Giá vốn (`reports:cost`) | Phạm vi nghiệp vụ & Hàng đợi chuyên biệt |
 | :--- | :--- | :--- | :---: | :--- |
-| **Quản trị viên (`admin`)** | Nguyễn Quản Trị | `admin@axist.vn` | Có | Toàn quyền hệ thống, quản trị User/RBAC, Nhật ký kiểm toán, Hero Carousel CMS |
-| **Quản lý (`manager`)** | Trần Minh Quản Lý | `manager@axist.vn` | Có | Danh mục động, Sản phẩm, Hàng đợi duyệt (PO / Đổi trả / Thu cũ / Kiểm kê / Ca), Báo cáo lãi gộp, Audit Logs, Hero CMS |
+| **Quản trị viên (`admin`)** | Nguyễn Quản Trị | `admin@axist.vn` | Có | Toàn quyền hệ thống, quản trị User/RBAC, Nhật ký kiểm toán, Storefront `sk-shelf` & Hero CMS, Axist SEO Suite |
+| **Quản lý (`manager`)** | Trần Minh Quản Lý | `manager@axist.vn` | Có | Danh mục động, Sản phẩm, Hàng đợi duyệt (PO / Đổi trả / Thu cũ / Kiểm kê / Ca), Báo cáo lãi gộp, Audit Logs, Storefront CMS & SEO |
 | **Bán hàng (`sales`)** | Lê Thu Hà | `sales@axist.vn` | Không | Bán hàng POS, Đơn hàng, Khách hàng, Lập phiếu đổi trả, Xem khuyến mãi & tiến độ bảo hành |
 | **Kho (`warehouse`)** | Phạm Quốc Kho | `warehouse@axist.vn` | Không | Tồn kho & IMEI, Lập PO, Quét lô nhập kho IMEI nguyên tử, Xuất kho tạo vận đơn, Lập kiểm kê |
 | **Kỹ thuật (`technician`)** | Hoàng Kỹ Thuật | `tech@axist.vn` | Không | Bảo hành giữ hộ (custody), Kiểm định máy thu cũ, Kiểm định máy đổi trả, Tra cứu khách hàng |
@@ -183,16 +184,16 @@ Toàn bộ 7 tài khoản vai trò được tạo tự động qua lệnh `npm -
 ## 6. Bản Đồ Màn Hình (Storefront & Dashboard)
 
 ### Khu vực Cửa hàng công khai & Thành viên (Storefront)
-- `/` — Trang chủ Storefront (GlobalNav với logo monochrome tối giản & Mega Dropdown, Hero Carousel + tiêu đề/mô tả động từ CMS, Category Nav, Kệ sản phẩm mới, Máy thu cũ, Dịch vụ)
-- `/products` — Danh mục & Tìm kiếm đa điều kiện đồng bộ URL (lọc động theo thuộc tính danh mục, phân trang `PaginationBar`)
-- `/products/:id` — Chi tiết sản phẩm (Gallery, chọn biến thể màu/dung lượng, tồn khả dụng, thông số động, sản phẩm liên quan)
-- `/cart` & `/checkout` — Giỏ hàng & Đặt hàng online (tự điền sổ địa chỉ, kiểm tra giá authoritative, áp mã khuyến mãi)
+- `/` — Trang chủ Storefront (GlobalNav với logo monochrome tối giản & Mega Dropdown, Hero Carousel + tiêu đề/mô tả động từ CMS, Category Nav, các section kệ `sk-shelf` hoàn toàn động từ quản trị, Quick Links, Schema JSON-LD `MobilePhoneStore` & `WebSite`)
+- `/products` — Danh mục & Tìm kiếm đa điều kiện đồng bộ URL (lọc động theo thuộc tính danh mục, phân trang `PaginationBar`, meta SEO động & `CollectionPage` JSON-LD)
+- `/products/:id` — Chi tiết sản phẩm (Gallery, chọn biến thể màu/dung lượng, tồn khả dụng, thông số động, kệ sản phẩm liên quan tùy biến từ CMS, Schema `Product` + `Offer` VND & `BreadcrumbList`)
+- `/cart` & `/checkout` — Giỏ hàng & Đặt hàng online (tự điền sổ địa chỉ, kiểm tra giá authoritative, áp mã khuyến mãi, tự động `noindex, nofollow`)
 - `/account` & `/account/orders` — Trung tâm tài khoản 6 phân hệ (*Tổng quan, Đơn hàng có phân trang, Mục đã lưu, Bảo hành & Tra cứu IMEI, Hồ sơ & Sổ địa chỉ, Bảo mật & Phiên*)
-- `/login`, `/signup`, `/about`, `/contact`, `/design-system`
+- `/login`, `/signup`, `/about`, `/contact`, `/design-system`, `/sitemap.xml`, `/robots.txt`
 
 ### Khu vực Quản trị vận hành (Dashboard `/dashboard/*`)
 - `/dashboard` — Tổng quan vận hành + **Hàng đợi công việc sống theo vai trò** (Quản lý, Kỹ thuật, Thu ngân, Kho)
-- `/dashboard/categories`, `/dashboard/products`, `/dashboard/promotions`, `/dashboard/storefront` — Danh mục động (Attribute Builder), Sản phẩm & SKU (`ProductEditorModal` tối ưu không lag + upload ảnh Signed Cloudinary), Khuyến mãi & Quota, **Hero CMS** (chỉnh sửa trực tiếp `#store-hero-heading`, `.sk-hero-sub`, ảnh carousel, độ mờ ảnh & lớp phủ kèm xem trước live)
+- `/dashboard/categories`, `/dashboard/products`, `/dashboard/promotions`, `/dashboard/storefront`, `/dashboard/seo` — Danh mục động (Attribute Builder), Sản phẩm & SKU (`ProductEditorModal` tối ưu không lag + upload ảnh Signed Cloudinary + Hộp tối ưu SEO từng sản phẩm), Khuyến mãi & Quota, **Storefront CMS** (tùy biến toàn bộ các section `sk-shelf` & Hero Carousel kèm xem trước live), **Axist SEO Suite** (6 tab chuẩn Yoast/Rank Math: Audit, Cài đặt Chung, SEO từng trang, SEO sản phẩm, Schema JSON-LD, Sitemap/Robots/Redirect 301-302)
 - `/dashboard/inventory`, `/dashboard/devices/:id`, `/dashboard/suppliers`, `/dashboard/purchases`, `/dashboard/receipts`, `/dashboard/stock-counts` — Tồn kho 4 bucket (`stock`, `reserved`, `shipped`, `quarantined`) + phân trang server-side danh sách thiết bị IMEI, Timeline từng IMEI, Nhà cung cấp, Đơn mua hàng, Nhập kho quét lô IMEI, Kiểm kê kho
 - `/dashboard/pos`, `/dashboard/orders`, `/dashboard/orders/:id`, `/dashboard/customers`, `/dashboard/shipments`, `/dashboard/shifts` — Quầy bán hàng POS, Quản lý đơn hàng, Khách hàng, Vận chuyển & Đối soát COD, Mở/Chốt ca thu ngân
 - `/dashboard/warranties`, `/dashboard/trade-ins`, `/dashboard/returns` — Bảo hành giữ hộ (custody), Thu cũ đổi mới 5 bước, Đổi trả & Hoàn tiền
@@ -223,7 +224,8 @@ Tất cả API gắn dưới tiền tố `/api` (trả định dạng lỗi th�
 | Nhóm API | Endpoints tiêu biểu |
 | :--- | :--- |
 | **Auth & Member Hub** | `POST /auth/signup`, `/auth/login`, `/auth/logout`, `/auth/logout-all`, `/auth/change-password`, `GET/PATCH /auth/profile`, `GET/POST/DELETE /auth/saved-products`, `GET /auth/imeis/lookup` |
-| **Catalog & Storefront** | `GET/POST/PATCH /categories`, `GET/POST/PATCH /products`, `GET /skus`, `GET/PATCH /storefront/hero`, `GET/POST/PATCH /promotions` |
+| **Catalog & Storefront** | `GET/POST/PATCH /categories`, `GET/POST/PATCH /products`, `GET /skus`, `GET/PATCH /storefront/hero`, `GET/PATCH /storefront/shelves`, `GET/POST/PATCH /promotions` |
+| **SEO Suite & Technical SEO** | `GET/PATCH /seo/config`, `GET /seo/audit`, `GET /sitemap.xml` (`/api/seo/sitemap.xml`), `GET /robots.txt` (`/api/seo/robots.txt`) |
 | **Media Upload** | `GET /uploads/status`, `POST /uploads/image?folder=products\|hero\|general` (Signed Cloudinary Upload qua Backend, tối đa 8MB `image/*`) |
 | **Purchasing & Inventory** | `GET/POST /purchase-orders`, `POST /purchase-orders/:id/approve`, `GET/POST /goods-receipts/post`, `GET /inventory`, `GET /inventory/reconcile`, `GET /devices`, `GET /devices/:id/events`, `GET/POST /stock-counts` |
 | **POS, Orders & Cash** | `GET/POST /orders`, `POST /orders/:id/cancel`, `POST /orders/:id/handover`, `POST /payments`, `POST /payments/webhook`, `GET/POST /shifts/open`, `/shifts/:id/close`, `/shifts/:id/approve` |
@@ -260,8 +262,8 @@ npm --prefix server run benchmark
 
 | Hạng mục | Kết quả xác minh |
 | :--- | :--- |
-| **Oxlint (`--deny-warnings`)** | **PASS** — `0 warnings, 0 errors` (`97` file client + `68` file server) |
-| **TypeScript & Vite Build** | **PASS** — `2,797` modules client + `0` lỗi server |
+| **Oxlint (`--deny-warnings`)** | **PASS** — `0 warnings, 0 errors` (`104` file client + `71` file server) |
+| **TypeScript & Vite Build** | **PASS** — `2,804` modules client + `0` lỗi server |
 | **Real-DB Acceptance Suite (`npm test`)** | **20/20 PASS, 0 failed, 0 skipped** — phủ `T01–T37`, `N01–N09`, Member Hub, RBAC Audit Logs, Hero CMS & Reconciliation (`ok: true`) |
 | **Benchmark Truy Vấn (50k products / 60k events)** | Lọc động `specifications.$**` nhanh hơn **14.6x** (giảm **99.56%** docs quét); Device timeline nhanh hơn **8.01x** |
 | **Tranh Chấp Đồng Thời (`2/1` & `101/100`)** | `succeeded=100, outOfStock=1, transientConflict=0` — **0 oversell**, **0 tồn kho âm**, mỗi thiết bị gắn đúng 1 đơn hàng duy nhất |
@@ -296,28 +298,28 @@ AxistPhoneStore/
 │   │   └── axist-logo.png        # Logo thương hiệu monochrome trên GlobalNav
 │   └── src/
 │       ├── api/                  # Axios client (credentials, CSRF header, idempotency)
-│       ├── components/           # StoreKit UI, PaginationBar, ProductEditorModal, VariantImageEditor, shadcn/ui
+│       ├── components/           # StoreKit UI, DynamicShelfSection, PaginationBar, ProductEditorModal, SeoSnippetBox, shadcn/ui
 │       ├── contracts/            # DTO types, RBAC permissions, formatters (VND, VN TZ)
-│       ├── features/             # AuthContext, CartContext
+│       ├── features/             # AuthContext, CartContext, seo/ (SeoContext, seoAnalyzer)
 │       ├── layout/               # WebsiteLayout, DashboardLayout, Navbar, Footer, Sidebar
 │       ├── pages/
 │       │   ├── auth/             # Login & Signup
-│       │   ├── website/          # Home, Catalog, ProductDetail, CartCheckout, AccountCenter
-│       │   └── dashboard/        # 21 màn hình quản trị & tác nghiệp theo vai trò
+│       │   ├── website/          # Home, Catalog, ProductDetail, CartCheckout, AccountCenter, About, Contact
+│       │   └── dashboard/        # 22 màn hình quản trị (bao gồm StorefrontShelvesEditor & SeoPluginPage)
 │       ├── services/             # Image upload service (Backend Signed Cloudinary + Fallback)
 │       └── styles/               # Apple StoreKit design tokens & CSS (storekit.css)
 └── server/                       # Backend API (Express 5 + Mongoose 9 + TypeScript)
     ├── .env.example
-    ├── index.ts                  # Server bootstrap & graceful shutdown
+    ├── index.ts                  # Server bootstrap, Vercel serverless entrypoint & graceful shutdown
     ├── scripts/benchmark.ts      # Script sinh dữ liệu & đo hiệu năng tái lập
     ├── test/                     # api.test.js & acceptance.test.ts (20 integration suites)
     └── src/
         ├── contracts/            # Roles, Permissions, AppError, DTOs
-        ├── controllers/          # HTTP handlers
+        ├── controllers/          # HTTP handlers (bao gồm storefrontShelves.controller.ts & seo.controller.ts)
         ├── db/                   # Connection, migrate.ts, seed.ts, seedCatalog30.ts, seedAnalytics.ts
         ├── middlewares/          # Auth, RBAC, CSRF, Rate-limit, ErrorHandler
         ├── models/               # Mongoose schemas cho 27 collections
-        ├── routes/               # REST API routes (bao gồm uploads.routes.ts)
+        ├── routes/               # REST API routes (bao gồm uploads.routes.ts & seo.routes.ts)
         ├── services/             # Nghiệp vụ giao dịch, workers, báo cáo aggregation, cloudinary.service.ts
         └── utils/                # Transaction retry, Decimal128, audit, sanitize, idempotency
 ```
@@ -326,8 +328,19 @@ AxistPhoneStore/
 
 ## 11. Triển Khai Production & Xử Lý Sự Cố
 
-### Lưu ý triển khai Production
-1. Phục vụ thư mục `client/dist` với **SPA history fallback** (`index.html`), và reverse-proxy đường dẫn `/api/*` tới Express **trước** SPA fallback trên cùng một HTTPS origin (để cookie `HttpOnly` + `SameSite` hoạt động đúng).
+### Triển khai lên Vercel (Client + Server Serverless)
+Hệ thống đã cấu hình sẵn để deploy 2 project Vercel độc lập từ cùng repository GitHub:
+
+1. **Backend Project (`Root Directory: server`):**
+   - `server/index.ts` tự động kích hoạt chế độ Vercel Serverless (`process.env.VERCEL`), kết nối lazy tới MongoDB Atlas (`ensureServerlessReady`), bỏ qua `app.listen()` và export `default app`.
+   - `server/tsconfig.json` không khai báo `compilerOptions.types` để tránh lỗi `TS2688` trên Vercel Build.
+   - Biến môi trường trên Vercel Backend: `NODE_ENV=production`, `MONGO_URI` (MongoDB Atlas có `/axist_phone_store`), `JWT_SECRET` (≥ 32 ký tự), `CLIENT_ORIGIN` (domain Frontend Vercel), `PAYMENT_WEBHOOK_SECRET`, `CLOUDINARY_URL` (tùy chọn).
+2. **Frontend Project (`Root Directory: client`):**
+   - [`client/vercel.json`](./client/vercel.json) đã khai báo sẵn reverse-proxy cùng origin cho `/api/:path*`, `/sitemap.xml` và `/robots.txt` tới Backend Vercel trước SPA fallback `/(.*) → /index.html`, giúp cookie `HttpOnly` hoạt động ổn định và Googlebot đọc được Sitemap/Robots trực tiếp trên domain chính.
+   - Biến môi trường Frontend: để mặc định `VITE_API_URL=/api` (đi qua rewrite của `client/vercel.json`).
+
+### Lưu ý triển khai Production (Self-hosted / Docker)
+1. Phục vụ thư mục `client/dist` với **SPA history fallback** (`index.html`), và reverse-proxy đường dẫn `/api/*`, `/sitemap.xml`, `/robots.txt` tới Express **trước** SPA fallback trên cùng một HTTPS origin (để cookie `HttpOnly` + `SameSite` hoạt động đúng).
 2. Cấu hình `NODE_ENV=production`, `MONGO_URI` (Replica Set thật), `JWT_SECRET` (ngẫu nhiên >= 32 bytes), `PAYMENT_WEBHOOK_SECRET`, và chạy migration trước khi khởi động backend bằng `npm --prefix server start`.
 3. Với nhiều API instance: đặt `LOGIN_LIMIT_STORE=mongo` và chỉ định `TRUSTED_PROXY_CIDRS` đúng địa chỉ ingress proxy tin cậy.
 

@@ -6,6 +6,7 @@ import { api, errorMessage } from '../api/client';
 import type { UserDTO, UserRole } from '../contracts/types';
 import { hasPermission, ROLE_LABELS } from '../contracts/permissions';
 import { useAuth } from '../features/auth/AuthContext';
+import { useSeo } from '../features/seo/SeoContext';
 import {
   ErrorState,
   PageSkeleton,
@@ -31,6 +32,12 @@ function normalizeUser(raw: Partial<UserDTO> & { _id?: string; name?: string; em
 }
 
 export function AuthenticatedDashboard() {
+  useSeo({
+    title: 'Quản trị Hệ thống — AxistPhoneStore',
+    description: 'Trang quản trị nội bộ AxistPhoneStore.',
+    noindex: true,
+    nofollow: true,
+  });
   const navigate = useNavigate();
   const { setUserFromAuth } = useAuth();
   const [user, setUser] = useState<UserDTO | null>(null);

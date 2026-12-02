@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://axist-phone-store-rws6.vercel.app/api/seo/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "https://axist-phone-store-rws6.vercel.app/api/seo/robots.txt"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://axist-phone-store-rws6.vercel.app/api/:path*"
     },

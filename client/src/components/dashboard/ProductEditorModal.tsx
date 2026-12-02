@@ -1,15 +1,19 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { AlertTriangle, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronUp, Globe, Plus, Trash2, Wand2, X } from 'lucide-react';
 import { api, parseApiError } from '../../api/client';
 import type {
   CategoryAttributeDef,
   CategoryDTO,
   ProductDTO,
+  ProductSeoDTO,
   ProductVariantDTO,
 } from '../../contracts/types';
 import { formatVnd } from '../../contracts/format';
 import { VariantImageEditor } from './VariantImageEditor';
+import { SeoLengthBar, SeoSnippetBox } from './SeoSnippetBox';
+import { generateOptimizedProductSeo } from '../../features/seo/seoAnalyzer';
+import { useSeoConfig } from '../../features/seo/SeoContext';
 
 interface DraftVariant {
   id: string;
@@ -375,6 +379,16 @@ export function ProductEditorModal({
   const [variants, setVariants] = useState<DraftVariant[]>(() =>
     editing ? toDraftVariants(editing.variants) : [createEmptyVariant()],
   );
+  const { config: seoGlobal } = useSeoConfig();
+  const [seoOpen, setSeoOpen] = useState(false);
+  const [seoDraft, setSeoDraft] = useState<ProductSeoDTO>(() => ({
+    focusKeyword: editing?.seo?.focusKeyword ?? '',
+    metaTitle: editing?.seo?.metaTitle ?? '',
+    metaDescription: editing?.seo?.metaDescription ?? '',
+    ogImage: editing?.seo?.ogImage ?? '',
+    canonicalUrl: editing?.seo?.canonicalUrl ?? '',
+    noindex: Boolean(editing?.seo?.noindex),
+  }));
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formBannerError, setFormBannerError] = useState<string | null>(null);
@@ -547,6 +561,14 @@ export function ProductEditorModal({
       active,
       specifications: cleanSpecs,
       variants: payloadVariants,
+      seo: {
+        focusKeyword: seoDraft.focusKeyword?.trim() || undefined,
+        metaTitle: seoDraft.metaTitle?.trim() || undefined,
+        metaDescription: seoDraft.metaDescription?.trim() || undefined,
+        ogImage: seoDraft.ogImage?.trim() || undefined,
+        canonicalUrl: seoDraft.canonicalUrl?.trim() || undefined,
+        noindex: Boolean(seoDraft.noindex),
+      },
     };
 
     setSaving(true);
@@ -1026,6 +1048,166 @@ export function ProductEditorModal({
                 />
               ))}
             </div>
+          </div>
+
+          {/* Section 4: Yoast-style Product SEO Box */}
+          <div className="rounded-[24px] bg-white p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setSeoOpen((o) => !o)}
+                className="flex items-center gap-2 text-left bg-transparent border-0 p-0 cursor-pointer"
+              >
+                <Globe className="size-4 text-[#0071e3]" aria-hidden="true" />
+                <div>
+                  <h3 className="text-base font-semibold text-[#1d1d1f]">
+                    4. Tối ưu SEO sản phẩm (Yoast / Rank Math)
+                  </h3>
+                  <p className="text-xs text-[#6e6e73]">
+                    Thiết lập Từ khóa trọng tâm, Tiêu đề SEO, Meta Description và xem trước kết quả Google.
+                  </p>
+                </div>
+                {seoOpen ? (
+                  <ChevronUp className="size-4 text-[#6e6e73] ml-1" />
+                ) : (
+                  <ChevronDown className="size-4 text-[#6e6e73] ml-1" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const auto = generateOptimizedProductSeo(
+                    {
+                      name: name || 'Smartphone',
+                      brand: brand || 'Axist',
+                      tagline,
+                      minPrice: variants[0]?.price,
+                      variants: variants.map((v) => ({
+                        sku: v.sku,
+                        color: v.color,
+                        price: v.price,
+                        warrantyMonths: Number(v.warrantyMonths) || 12,
+                        images: v.images,
+                        active: v.active,
+                      })),
+                      seo: seoDraft,
+                    },
+                    seoGlobal.siteName,
+                    seoGlobal.titleSeparator,
+                  );
+                  setSeoDraft(auto);
+                  setSeoOpen(true);
+                  toast.info('Đã tạo gợi ý SEO chuẩn cho sản phẩm.');
+                }}
+                className="sk-btn sk-btn-secondary py-1.5 px-3 text-xs"
+              >
+                <Wand2 className="size-3.5" aria-hidden="true" />
+                Tự động điền SEO
+              </button>
+            </div>
+
+            {seoOpen && (
+              <div className="space-y-4 pt-2 border-t border-[#e8e8ed]">
+                <SeoSnippetBox
+                  siteName={seoGlobal.siteName}
+                  siteUrl={seoGlobal.siteUrl}
+                  path={`/products/${editing?.slug || name.toLowerCase().replace(/\s+/g, '-')}`}
+                  title={
+                    seoDraft.metaTitle?.trim() ||
+                    `${name || 'Sản phẩm'} Chính Hãng ${seoGlobal.titleSeparator} ${seoGlobal.siteName}`
+                  }
+                  description={seoDraft.metaDescription?.trim() || tagline || description || ''}
+                  focusKeyword={seoDraft.focusKeyword}
+                  ogImage={seoDraft.ogImage || variants[0]?.images?.[0] || seoGlobal.defaultOgImage}
+                  noindex={seoDraft.noindex}
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#424245]">
+                      Từ khóa trọng tâm (Focus Keyword)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={seoDraft.focusKeyword ?? ''}
+                      onChange={(e) =>
+                        setSeoDraft((p) => ({ ...p, focusKeyword: e.target.value }))
+                      }
+                      placeholder={`VD: ${name || 'iPhone 16 Pro Max'}`}
+                      className="w-full min-h-[40px] rounded-xl border border-[#d2d2d7] bg-white px-3 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#424245]">
+                      Ảnh Open Graph (để trống = lấy ảnh biến thể đầu)
+                    </label>
+                    <input
+                      type="text"
+                      value={seoDraft.ogImage ?? ''}
+                      onChange={(e) => setSeoDraft((p) => ({ ...p, ogImage: e.target.value }))}
+                      placeholder="https://..."
+                      className="w-full min-h-[40px] rounded-xl border border-[#d2d2d7] bg-white px-3 text-xs font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <label className="font-semibold text-[#424245]">Tiêu đề SEO (Meta Title)</label>
+                    <span className="text-[#6e6e73]">{(seoDraft.metaTitle ?? '').length}/60</span>
+                  </div>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={seoDraft.metaTitle ?? ''}
+                    onChange={(e) => setSeoDraft((p) => ({ ...p, metaTitle: e.target.value }))}
+                    className="w-full min-h-[40px] rounded-xl border border-[#d2d2d7] bg-white px-3 text-xs"
+                  />
+                  <SeoLengthBar
+                    length={(seoDraft.metaTitle ?? '').length}
+                    minGood={35}
+                    maxGood={60}
+                    maxHard={75}
+                  />
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between text-xs">
+                    <label className="font-semibold text-[#424245]">Meta Description</label>
+                    <span className="text-[#6e6e73]">
+                      {(seoDraft.metaDescription ?? '').length}/160
+                    </span>
+                  </div>
+                  <textarea
+                    rows={2}
+                    maxLength={320}
+                    value={seoDraft.metaDescription ?? ''}
+                    onChange={(e) =>
+                      setSeoDraft((p) => ({ ...p, metaDescription: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-[#d2d2d7] bg-white p-2.5 text-xs"
+                  />
+                  <SeoLengthBar
+                    length={(seoDraft.metaDescription ?? '').length}
+                    minGood={120}
+                    maxGood={160}
+                    maxHard={190}
+                  />
+                </div>
+
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#1d1d1f] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(seoDraft.noindex)}
+                    onChange={(e) => setSeoDraft((p) => ({ ...p, noindex: e.target.checked }))}
+                    className="size-4 accent-[#0071e3]"
+                  />
+                  Ẩn sản phẩm này khỏi Google &amp; XML Sitemap (<code>noindex</code>)
+                </label>
+              </div>
+            )}
           </div>
         </div>
 

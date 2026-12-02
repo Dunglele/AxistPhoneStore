@@ -22,9 +22,16 @@ import type { AccountProfileDTO, CustomerAddressDTO, OrderDTO } from '../../cont
 import { formatDateTimeVN, formatVnd, generateIdempotencyKey } from '../../contracts/format';
 import { useCart } from '../../features/cart/CartContext';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useSeo } from '../../features/seo/SeoContext';
 import { ConfirmActionModal, EmptyState } from '../../components/store/FeedbackStates';
 
 export function CartCheckoutPage() {
+  useSeo({
+    title: 'Giỏ Hàng & Thanh Toán — AxistPhoneStore',
+    description: 'Kiểm tra giỏ hàng và hoàn tất đặt hàng tại AxistPhoneStore.',
+    noindex: true,
+    nofollow: true,
+  });
   const navigate = useNavigate();
   const { items, removeItem, updateQuantity, clearCart, itemCount, subtotal } = useCart();
   const { isAuthenticated } = useAuth();

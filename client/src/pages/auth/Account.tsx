@@ -5,6 +5,7 @@ import { api, parseApiError } from '../../api/client';
 import type { UserDTO } from '../../contracts/types';
 import { hasPermission } from '../../contracts/permissions';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useSeo } from '../../features/seo/SeoContext';
 
 const DEMO_ACCOUNTS = [
   { role: 'Quản trị viên (Admin)', email: 'admin@axist.vn', password: 'Axist@2026' },
@@ -17,6 +18,12 @@ const DEMO_ACCOUNTS = [
 ];
 
 export function Account({ mode }: { mode: 'login' | 'signup' }) {
+  useSeo({
+    title: mode === 'login' ? 'Đăng nhập — AxistPhoneStore' : 'Đăng ký tài khoản — AxistPhoneStore',
+    description: 'Đăng nhập hoặc đăng ký tài khoản khách hàng AxistPhoneStore.',
+    noindex: true,
+    nofollow: true,
+  });
   const navigate = useNavigate();
   const { setUserFromAuth } = useAuth();
   const [name, setName] = useState('');

@@ -8,6 +8,12 @@ import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../../mocks/fixtures';
 import { ProductCard } from '../../components/store/ProductCard';
 import { EmptyState, ErrorState, PageSkeleton } from '../../components/store/FeedbackStates';
 import { PaginationBar } from '../../components/store/PaginationBar';
+import {
+  buildBreadcrumbJsonLd,
+  resolveAbsoluteUrl,
+  useSeo,
+  useSeoConfig,
+} from '../../features/seo/SeoContext';
 
 const ENV_USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 const PAGE_LIMIT = 12;
@@ -152,6 +158,74 @@ export function Catalog() {
   }, [categories, categoryIdParam, categorySlugParam]);
 
   const resolvedCategoryId = selectedCategory?._id ?? categoryIdParam;
+  const { config: seoConfig } = useSeoConfig();
+
+  const catalogSeoTitle = useMemo(() => {
+    const sep = seoConfig.titleSeparator || '—';
+    if (q) return `Tìm kiếm "${q}" ${sep} ${seoConfig.siteName}`;
+    if (selectedCategory && brand) {
+      return `${selectedCategory.name} ${brand} Chính Hãng ${sep} ${seoConfig.siteName}`;
+    }
+    if (selectedCategory) {
+      return `${selectedCategory.name} Chính Hãng ${sep} ${seoConfig.siteName}`;
+    }
+    if (brand) {
+      return `Điện thoại ${brand} Chính Hãng ${sep} ${seoConfig.siteName}`;
+    }
+    return undefined;
+  }, [q, selectedCategory, brand, seoConfig.titleSeparator, seoConfig.siteName]);
+
+  const catalogSeoDescription = useMemo(() => {
+    if (selectedCategory) {
+      return (
+        selectedCategory.description ||
+        `Khám phá danh mục ${selectedCategory.name} chính hãng, minh bạch vòng đời IMEI và tồn kho thực tế tại ${seoConfig.siteName}.`
+      );
+    }
+    if (brand) {
+      return `Danh sách sản phẩm ${brand} chính hãng giá tốt, bảo hành minh bạch IMEI tại ${seoConfig.siteName}.`;
+    }
+    return undefined;
+  }, [selectedCategory, brand, seoConfig.siteName]);
+
+  const catalogJsonLd = useMemo(() => {
+    const crumbs = [
+      { name: 'Trang chủ', path: '/' },
+      { name: 'Sản phẩm', path: '/products' },
+      ...(selectedCategory
+        ? [{ name: selectedCategory.name, path: `/products?category=${selectedCategory.slug}` }]
+        : []),
+    ];
+    const collectionSchema: Record<string, unknown> = {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: selectedCategory?.name || 'Tất cả sản phẩm',
+      url: resolveAbsoluteUrl(
+        seoConfig.siteUrl,
+        selectedCategory ? `/products?category=${selectedCategory.slug}` : '/products',
+      ),
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: products.length,
+        itemListElement: products.slice(0, 12).map((p, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          url: resolveAbsoluteUrl(seoConfig.siteUrl, `/products/${p._id}`),
+          name: p.name,
+        })),
+      },
+    };
+    return [buildBreadcrumbJsonLd(seoConfig, crumbs), collectionSchema];
+  }, [seoConfig, selectedCategory, products]);
+
+  useSeo({
+    pageKey: 'products',
+    title: catalogSeoTitle,
+    description: catalogSeoDescription,
+    canonicalPath: selectedCategory ? `/products?category=${selectedCategory.slug}` : '/products',
+    noindex: Boolean(q),
+    jsonLd: catalogJsonLd,
+  });
 
   const filterableAttributes = useMemo<CategoryAttributeDef[]>(() => {
     if (!selectedCategory) return [];

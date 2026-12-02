@@ -12,7 +12,11 @@ export default defineConfig({
     tailwindcss()
   ],
   server: {
-    proxy: { '/api': 'http://localhost:5000' },
+    proxy: {
+      '/api': 'http://localhost:5000',
+      '/sitemap.xml': 'http://localhost:5000',
+      '/robots.txt': 'http://localhost:5000',
+    },
     port: 3000
   },
   resolve: {

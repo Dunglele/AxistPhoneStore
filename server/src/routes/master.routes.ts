@@ -9,6 +9,10 @@ import {
   getHeroCarouselConfig,
   updateHeroCarouselConfig,
 } from '../controllers/master.controller.js';
+import {
+  getStorefrontShelvesConfig,
+  updateStorefrontShelvesConfig,
+} from '../controllers/storefrontShelves.controller.js';
 import { requireToken } from '../middlewares/requireToken.js';
 import { requirePermission } from '../middlewares/requirePermission.js';
 
@@ -41,6 +45,13 @@ router.patch(
   requireToken,
   requirePermission(['products:write', 'categories:write', 'users:manage']),
   updateHeroCarouselConfig,
+);
+router.get('/storefront/shelves', getStorefrontShelvesConfig);
+router.patch(
+  '/storefront/shelves',
+  requireToken,
+  requirePermission(['products:write', 'categories:write', 'users:manage']),
+  updateStorefrontShelvesConfig,
 );
 
 export default router;

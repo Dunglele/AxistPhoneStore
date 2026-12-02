@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { Category, Product } from '../models/core.models.js';
-import type { ICategoryAttribute, IProductVariant } from '../models/core.models.js';
+import type { ICategoryAttribute, IProductSeo, IProductVariant } from '../models/core.models.js';
 import { Device, Inventory, Order } from '../models/operations.models.js';
 import {
   AppError,
@@ -73,6 +73,7 @@ function formatProductPublic(
     cardTheme: (doc.cardTheme as 'light' | 'dark') || 'light',
     specifications: (doc.specifications as Record<string, unknown>) ?? {},
     variants,
+    seo: (doc.seo as IProductSeo | undefined) ?? undefined,
     minPrice: fromDecimal128(doc.minPrice),
     availableStock,
     active: Boolean(doc.active),
@@ -572,6 +573,47 @@ export async function listSkus(req: Request, res: Response, next: NextFunction):
   }
 }
 
+function sanitizeProductSeo(raw: unknown): IProductSeo | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new AppError(422, 'VALIDATION_ERROR', 'Thông tin SEO sản phẩm không hợp lệ.', {
+      seo: 'Dữ liệu SEO phải là đối tượng.',
+    });
+  }
+  const obj = raw as Record<string, unknown>;
+  const seo: IProductSeo = {};
+  if (typeof obj.focusKeyword === 'string' && obj.focusKeyword.trim()) {
+    seo.focusKeyword = obj.focusKeyword.trim().slice(0, 100);
+  }
+  if (typeof obj.metaTitle === 'string' && obj.metaTitle.trim()) {
+    seo.metaTitle = obj.metaTitle.trim().slice(0, 120);
+  }
+  if (typeof obj.metaDescription === 'string' && obj.metaDescription.trim()) {
+    seo.metaDescription = obj.metaDescription.trim().slice(0, 320);
+  }
+  if (typeof obj.ogImage === 'string' && obj.ogImage.trim()) {
+    const img = obj.ogImage.trim();
+    if (
+      img.startsWith('https://') ||
+      img.startsWith('http://') ||
+      img.startsWith('/') ||
+      /^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i.test(img)
+    ) {
+      seo.ogImage = img;
+    }
+  }
+  if (typeof obj.canonicalUrl === 'string' && obj.canonicalUrl.trim()) {
+    const can = obj.canonicalUrl.trim().slice(0, 300);
+    if (can.startsWith('https://') || can.startsWith('http://') || can.startsWith('/')) {
+      seo.canonicalUrl = can;
+    }
+  }
+  if (typeof obj.noindex === 'boolean') {
+    seo.noindex = obj.noindex;
+  }
+  return Object.keys(seo).length > 0 ? seo : undefined;
+}
+
 export async function createProduct(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     assertNoDangerousKeys(req.body ?? {}, BUSINESS_LIMITS.MAX_SPEC_DEPTH);
@@ -613,6 +655,8 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
     const slug =
       typeof body.slug === 'string' && body.slug.trim() ? slugify(body.slug) : slugify(name);
 
+    const seo = sanitizeProductSeo(body.seo);
+
     const created = await Product.create({
       name,
       slug,
@@ -626,6 +670,7 @@ export async function createProduct(req: Request, res: Response, next: NextFunct
       cardTheme: body.cardTheme === 'dark' ? 'dark' : 'light',
       specifications: validatedSpecs,
       variants,
+      seo,
       minPrice,
       active: body.active !== false,
       schemaVersion: category.schemaVersion || 1,
@@ -733,6 +778,12 @@ export async function updateProduct(req: Request, res: Response, next: NextFunct
     if (typeof body.active === 'boolean') {
       product.active = body.active;
       changed.active = body.active;
+    }
+
+    if (body.seo !== undefined) {
+      product.seo = sanitizeProductSeo(body.seo);
+      product.markModified('seo');
+      changed.seoUpdated = true;
     }
 
     if (body.specifications !== undefined && category) {

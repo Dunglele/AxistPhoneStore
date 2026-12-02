@@ -125,6 +125,15 @@ export interface IProductVariant {
   active: boolean;
 }
 
+export interface IProductSeo {
+  focusKeyword?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
+  canonicalUrl?: string;
+  noindex?: boolean;
+}
+
 export interface IProduct extends mongoose.Document {
   name: string;
   slug: string;
@@ -138,6 +147,7 @@ export interface IProduct extends mongoose.Document {
   cardTheme: 'light' | 'dark';
   specifications: Record<string, unknown>;
   variants: IProductVariant[];
+  seo?: IProductSeo;
   minPrice: mongoose.Types.Decimal128;
   active: boolean;
   schemaVersion: number;
@@ -163,6 +173,18 @@ const productVariantSchema = new Schema<IProductVariant>(
   { _id: false },
 );
 
+const productSeoSchema = new Schema<IProductSeo>(
+  {
+    focusKeyword: { type: String, trim: true, maxlength: 100 },
+    metaTitle: { type: String, trim: true, maxlength: 120 },
+    metaDescription: { type: String, trim: true, maxlength: 320 },
+    ogImage: { type: String, trim: true },
+    canonicalUrl: { type: String, trim: true, maxlength: 300 },
+    noindex: { type: Boolean, default: false },
+  },
+  { _id: false },
+);
+
 const productSchema = new Schema<IProduct>(
   {
     name: { type: String, required: true, trim: true },
@@ -177,6 +199,7 @@ const productSchema = new Schema<IProduct>(
     cardTheme: { type: String, enum: ['light', 'dark'], default: 'light', required: true },
     specifications: { type: Schema.Types.Mixed, default: {} },
     variants: { type: [productVariantSchema], required: true },
+    seo: { type: productSeoSchema, default: undefined },
     minPrice: { type: Decimal128, required: true },
     active: { type: Boolean, default: true, required: true },
     schemaVersion: { type: Number, default: 1, min: 1, required: true },
@@ -382,6 +405,8 @@ export interface IHeroCarouselConfig {
 export interface IStoreSetting extends mongoose.Document {
   key: string;
   heroCarousel?: IHeroCarouselConfig;
+  shelvesConfig?: Record<string, unknown>;
+  seoConfig?: Record<string, unknown>;
   updatedBy?: mongoose.Types.ObjectId;
   createdAt?: Date;
   updatedAt?: Date;
@@ -404,9 +429,11 @@ const storeSettingSchema = new Schema<IStoreSetting>(
   {
     key: { type: String, required: true, trim: true },
     heroCarousel: { type: heroCarouselSchema },
+    shelvesConfig: { type: Schema.Types.Mixed },
+    seoConfig: { type: Schema.Types.Mixed },
     updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
-  { collection: 'store_settings', timestamps: true, autoIndex: false },
+  { collection: 'store_settings', timestamps: true, autoIndex: false, minimize: false },
 );
 
 export const StoreSetting = mongoose.model<IStoreSetting>('StoreSetting', storeSettingSchema);

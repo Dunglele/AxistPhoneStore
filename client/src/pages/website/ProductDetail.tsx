@@ -14,7 +14,13 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, errorMessage } from '../../api/client';
-import type { CategoryDTO, ProductDTO, ProductVariantDTO } from '../../contracts/types';
+import type {
+  CategoryDTO,
+  ProductDTO,
+  ProductVariantDTO,
+  RelatedShelfConfigDTO,
+} from '../../contracts/types';
+import { DEFAULT_RELATED_SHELF_CONFIG } from '../../components/store/storefrontShelvesDefaults';
 import { formatVnd } from '../../contracts/format';
 import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../../mocks/fixtures';
 import { useCart } from '../../features/cart/CartContext';
@@ -24,6 +30,12 @@ import { ErrorState, PageSkeleton } from '../../components/store/FeedbackStates'
 import { ShelfHeader } from '../../components/store/ShelfHeader';
 import { HorizontalShelf } from '../../components/store/HorizontalShelf';
 import { ProductCard } from '../../components/store/ProductCard';
+import {
+  buildBreadcrumbJsonLd,
+  buildProductJsonLd,
+  useSeo,
+  useSeoConfig,
+} from '../../features/seo/SeoContext';
 
 const ENV_USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -54,6 +66,9 @@ export function ProductDetail() {
   const [product, setProduct] = useState<ProductDTO | null>(null);
   const [category, setCategory] = useState<CategoryDTO | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<ProductDTO[]>([]);
+  const [relatedShelfConfig, setRelatedShelfConfig] = useState<RelatedShelfConfigDTO>(
+    DEFAULT_RELATED_SHELF_CONFIG,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [demoMode, setDemoMode] = useState(ENV_USE_MOCK);
@@ -101,11 +116,15 @@ export function ProductDetail() {
       setLoading(true);
       setError('');
       try {
-        const [prodRes, catRes, allProdRes] = await Promise.all([
+        const [prodRes, catRes, allProdRes, shelvesRes] = await Promise.all([
           api.get(`/products/${encodeURIComponent(id)}`, { signal }),
           api.get('/categories', { signal }).catch(() => ({ data: [] })),
           api.get('/products', { params: { limit: 16 }, signal }).catch(() => ({ data: [] })),
+          api.get('/storefront/shelves', { signal }).catch(() => null),
         ]);
+        const relCfg: RelatedShelfConfigDTO =
+          shelvesRes?.data?.data?.relatedShelf ?? DEFAULT_RELATED_SHELF_CONFIG;
+        setRelatedShelfConfig(relCfg);
         const prod: ProductDTO = prodRes.data?.data ?? prodRes.data;
         const catList: CategoryDTO[] = Array.isArray(catRes.data)
           ? catRes.data
@@ -136,7 +155,8 @@ export function ProductDetail() {
             p.categoryId !== prod.categoryId &&
             p.brand.toLowerCase() !== prod.brand.toLowerCase(),
         );
-        setRelatedProducts([...sameCategory, ...sameBrand, ...otherActive].slice(0, 6));
+        const limit = relCfg.limit && relCfg.limit > 0 ? relCfg.limit : 6;
+        setRelatedProducts([...sameCategory, ...sameBrand, ...otherActive].slice(0, limit));
       } catch (err) {
         if (signal?.aborted) return;
         setError(errorMessage(err));
@@ -156,6 +176,55 @@ export function ProductDetail() {
     void loadProduct(controller.signal);
     return () => controller.abort();
   }, [loadProduct, attempt]);
+
+  const { config: seoConfig } = useSeoConfig();
+  const productSeoTitle = useMemo(() => {
+    if (!product) return undefined;
+    if (product.seo?.metaTitle?.trim()) return product.seo.metaTitle.trim();
+    const sep = seoConfig.titleSeparator || '—';
+    return `${product.name} Chính Hãng ${sep} ${seoConfig.siteName}`;
+  }, [product, seoConfig.titleSeparator, seoConfig.siteName]);
+
+  const productSeoDescription = useMemo(() => {
+    if (!product) return undefined;
+    if (product.seo?.metaDescription?.trim()) return product.seo.metaDescription.trim();
+    const minP = product.minPrice ?? product.variants?.[0]?.price;
+    const priceStr = minP ? ` giá từ ${formatVnd(minP)}` : '';
+    return `Mua ${product.name} (${product.brand}) chính hãng${priceStr}. Minh bạch lịch sử IMEI, bảo hành chính hãng tại ${seoConfig.siteName}.`;
+  }, [product, seoConfig.siteName]);
+
+  const productJsonLd = useMemo(() => {
+    if (!product) return [];
+    const schemas: Array<Record<string, unknown>> = [];
+    const crumbs = [
+      { name: 'Trang chủ', path: '/' },
+      ...(category
+        ? [{ name: category.name, path: `/products?category=${category.slug}` }]
+        : [{ name: 'Sản phẩm', path: '/products' }]),
+      { name: product.name, path: `/products/${product._id}` },
+    ];
+    schemas.push(buildBreadcrumbJsonLd(seoConfig, crumbs));
+    if (seoConfig.enableProductSchema) {
+      const inStock = (product.availableStock ?? 1) > 0;
+      schemas.push(buildProductJsonLd(seoConfig, product, product.minPrice, inStock));
+    }
+    return schemas;
+  }, [product, category, seoConfig]);
+
+  useSeo({
+    title: productSeoTitle,
+    description: productSeoDescription,
+    keywords: [product?.seo?.focusKeyword, product?.name, product?.brand, category?.name]
+      .filter(Boolean)
+      .join(', '),
+    canonicalPath: product ? product.seo?.canonicalUrl || `/products/${product._id}` : undefined,
+    ogType: 'product',
+    ogImage:
+      product?.seo?.ogImage ||
+      product?.variants.find((v) => v.images?.[0])?.images?.[0],
+    noindex: product?.seo?.noindex,
+    jsonLd: productJsonLd,
+  });
 
   const activeVariants = useMemo(
     () => (product?.variants ?? []).filter((v) => v.active !== false),
@@ -656,30 +725,32 @@ export function ProductDetail() {
       </div>
 
       {/* Related Products Shelf */}
-      {relatedProducts.length > 0 && (
+      {relatedShelfConfig.enabled && relatedProducts.length > 0 && (
         <section className="sk-shelf pt-4 pb-16" aria-labelledby="related-products-heading">
           <ShelfHeader
             id="related-products-heading"
-            main="Sản phẩm liên quan."
+            main={relatedShelfConfig.mainTitle}
             secondary={
               category
-                ? `Khám phá thêm lựa chọn nổi bật trong ${category.name} và hệ sinh thái Axist.`
-                : 'Có thể bạn cũng sẽ yêu thích.'
+                ? relatedShelfConfig.secondaryTemplate.replace(/\{category\}/g, category.name)
+                : relatedShelfConfig.fallbackSecondary
             }
             action={
-              <Link
-                to={
-                  category
-                    ? `/products?categoryId=${encodeURIComponent(category._id)}`
-                    : '/products'
-                }
-                className="sk-price text-[#0066cc] no-underline hover:underline whitespace-nowrap"
-              >
-                Xem thêm →
-              </Link>
+              relatedShelfConfig.actionLabel ? (
+                <Link
+                  to={
+                    category
+                      ? `/products?categoryId=${encodeURIComponent(category._id)}`
+                      : '/products'
+                  }
+                  className="sk-price text-[#0066cc] no-underline hover:underline whitespace-nowrap"
+                >
+                  {relatedShelfConfig.actionLabel}
+                </Link>
+              ) : undefined
             }
           />
-          <HorizontalShelf ariaLabel="Sản phẩm liên quan" scrollStep={333}>
+          <HorizontalShelf ariaLabel={relatedShelfConfig.mainTitle} scrollStep={333}>
             {relatedProducts.map((rel) => (
               <ProductCard key={rel._id} product={rel} layout="shelf" />
             ))}

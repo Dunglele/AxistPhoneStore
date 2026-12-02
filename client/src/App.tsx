@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { recoverPageLoad } from './components/PageLoadRecovery';
 import { AuthProvider } from './features/auth/AuthContext';
 import { CartProvider } from './features/cart/CartContext';
+import { SeoProvider, SeoRedirectHandler } from './features/seo/SeoContext';
 import { WebsiteLayout } from './layout/WebsiteLayout';
 import { Home } from './pages/website/Home';
 import { Catalog } from './pages/website/Catalog';
@@ -151,6 +152,11 @@ const StorefrontSettingsPage = lazy(() =>
     .then((m) => ({ default: m.StorefrontSettingsPage }))
     .catch(recoverPageLoad),
 );
+const SeoPluginPage = lazy(() =>
+  import('./pages/dashboard/SeoPluginPage')
+    .then((m) => ({ default: m.SeoPluginPage }))
+    .catch(recoverPageLoad),
+);
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -220,8 +226,10 @@ export default function App() {
     <AppErrorBoundary>
       <AuthProvider>
         <CartProvider>
-          <BrowserRouter>
-            <Toaster position="top-right" richColors closeButton />
+          <SeoProvider>
+            <BrowserRouter>
+              <SeoRedirectHandler />
+              <Toaster position="top-right" richColors closeButton />
             <Suspense fallback={<PageSkeleton variant="home" />}>
               <Routes>
                 {/* Public Storefront Routes (UI01–UI03, UI16, G1.5) */}
@@ -269,13 +277,15 @@ export default function App() {
                 <Route path="members" element={<UsersPage />} />
                 <Route path="audit-logs" element={<AuditLogsPage />} />
                 <Route path="storefront" element={<StorefrontSettingsPage />} />
+                <Route path="seo" element={<SeoPluginPage />} />
                 <Route path="settings" element={<Settings />} />
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
-          </BrowserRouter>
+            </BrowserRouter>
+          </SeoProvider>
         </CartProvider>
       </AuthProvider>
     </AppErrorBoundary>

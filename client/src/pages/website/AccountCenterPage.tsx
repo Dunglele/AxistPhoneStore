@@ -42,6 +42,7 @@ import {
 } from '../../contracts/format';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useCart } from '../../features/cart/CartContext';
+import { useSeo } from '../../features/seo/SeoContext';
 import { StatusBadge } from '../../components/store/StatusBadge';
 import { ProductCard } from '../../components/store/ProductCard';
 import {
@@ -90,6 +91,12 @@ function getOrderStepIndex(status: string): number {
 const ORDER_STEPS = ['Đặt đơn & Giữ máy', 'Xác nhận tiền / COD', 'Xuất kho & Giao hàng', 'Hoàn tất'];
 
 export function AccountCenterPage({ defaultTab = 'overview' }: { defaultTab?: AccountTab }) {
+  useSeo({
+    title: 'Tài khoản & Đơn hàng — AxistPhoneStore',
+    description: 'Quản lý đơn hàng, bảo hành IMEI và sản phẩm đã lưu tại AxistPhoneStore.',
+    noindex: true,
+    nofollow: true,
+  });
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();

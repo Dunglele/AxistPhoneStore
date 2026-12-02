@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   FileText,
   FolderTree,
+  Globe,
   Image as ImageIcon,
   LayoutDashboard,
   LogOut,
@@ -66,7 +67,8 @@ const NAV_GROUPS: NavGroup[] = [
       { title: 'Danh mục động', url: '/dashboard/categories', icon: FolderTree, anyOf: ['categories:read', 'categories:write'] },
       { title: 'Sản phẩm & SKU', url: '/dashboard/products', icon: Package, anyOf: ['products:write', 'categories:read'] },
       { title: 'Khuyến mãi', url: '/dashboard/promotions', icon: Tag, anyOf: ['promotions:manage', 'pos:sell', 'payments:capture'] },
-      { title: 'Giao diện & Hero', url: '/dashboard/storefront', icon: ImageIcon, anyOf: ['products:write', 'categories:write', 'users:manage'] },
+      { title: 'Giao diện & Kệ (Shelf)', url: '/dashboard/storefront', icon: ImageIcon, anyOf: ['products:write', 'categories:write', 'users:manage'] },
+      { title: 'Tối ưu SEO', url: '/dashboard/seo', icon: Globe, anyOf: ['products:write', 'categories:write', 'users:manage'] },
     ],
   },
   {

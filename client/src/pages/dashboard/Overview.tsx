@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   FileText,
   FolderTree,
+  Globe,
   Image as ImageIcon,
   Package,
   Receipt,
@@ -226,12 +227,20 @@ const QUICK_SHORTCUTS: QuickShortcut[] = [
     accent: 'bg-[#e8e8ed] text-[#1d1d1f]',
   },
   {
-    title: 'Hero Carousel & Giao diện',
-    description: 'Quản lý ảnh nền trang chủ & độ trong suốt trực tiếp',
+    title: 'Giao diện & Kệ (sk-shelf)',
+    description: 'Tùy biến toàn bộ section kệ sk-shelf, thẻ Editorial & Hero Carousel',
     to: '/dashboard/storefront',
     icon: ImageIcon,
     anyOf: ['products:write', 'categories:write', 'users:manage'],
     accent: 'bg-[#f2ecfb] text-[#5c2d91]',
+  },
+  {
+    title: 'Tối ưu SEO (Yoast-style)',
+    description: 'Meta Tags, SERP Preview, Schema JSON-LD, XML Sitemap & SEO Audit',
+    to: '/dashboard/seo',
+    icon: Globe,
+    anyOf: ['products:write', 'categories:write', 'users:manage'],
+    accent: 'bg-[#e8f6ea] text-[#008009]',
   },
 ];
 

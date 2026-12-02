@@ -5,6 +5,7 @@ import cors from 'cors';
 import { prepareLoginLimit } from './src/config/loginLimit.js';
 import { connectDB, disconnectDB } from './src/config/db.js';
 import apiRoutes from './src/routes/api.routes.js';
+import { getRobotsTxt, getSitemapXml } from './src/controllers/seo.controller.js';
 import { requestIdMiddleware } from './src/middlewares/requestId.js';
 import { csrfProtection } from './src/middlewares/csrf.js';
 import { errorHandler } from './src/middlewares/errorHandler.js';
@@ -64,7 +65,29 @@ async function ensureServerlessReady(): Promise<void> {
 }
 
 app.get('/', (_req, res) => {
-  res.json({ status: 'ok', service: 'AxistPhoneStore API', health: '/api/health' });
+  res.json({
+    status: 'ok',
+    service: 'AxistPhoneStore API',
+    health: '/api/health',
+    sitemap: '/sitemap.xml',
+    robots: '/robots.txt',
+  });
+});
+
+app.get('/sitemap.xml', (req, res, next) => {
+  if (process.env.VERCEL) {
+    void ensureServerlessReady().then(() => getSitemapXml(req, res, next), next);
+    return;
+  }
+  void getSitemapXml(req, res, next);
+});
+
+app.get('/robots.txt', (req, res, next) => {
+  if (process.env.VERCEL) {
+    void ensureServerlessReady().then(() => getRobotsTxt(req, res, next), next);
+    return;
+  }
+  void getRobotsTxt(req, res, next);
 });
 
 if (process.env.VERCEL) {
@@ -91,8 +114,8 @@ app.use(errorHandler);
 
 export default app;
 
-// 7. Server Initialization & Graceful Shutdown
-if (import.meta.main) {
+// 7. Server Initialization & Graceful Shutdown (skipped on Vercel Serverless)
+if (import.meta.main && !process.env.VERCEL) {
   await connectDB();
   await prepareLoginLimit();
 

@@ -71,6 +71,15 @@ export interface ProductVariantDTO {
   active: boolean;
 }
 
+export interface ProductSeoDTO {
+  focusKeyword?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
+  canonicalUrl?: string;
+  noindex?: boolean;
+}
+
 export interface ProductDTO {
   _id: string;
   name: string;
@@ -86,6 +95,7 @@ export interface ProductDTO {
   cardTheme?: 'light' | 'dark';
   specifications: Record<string, unknown>;
   variants: ProductVariantDTO[];
+  seo?: ProductSeoDTO;
   minPrice?: string;
   availableStock?: number;
   active: boolean;
@@ -640,6 +650,185 @@ export interface HeroCarouselConfigDTO {
   heroTitle?: string;
   heroSubtitle?: string;
   updatedAt?: string;
+}
+
+export type ShelfCardIconName =
+  | 'none'
+  | 'check-circle'
+  | 'scan-line'
+  | 'shield-check'
+  | 'refresh-cw'
+  | 'truck'
+  | 'sparkles'
+  | 'award'
+  | 'credit-card'
+  | 'headphones'
+  | 'smartphone'
+  | 'zap'
+  | 'gift'
+  | 'tag';
+
+export interface ShelfEditorialCardDTO {
+  id: string;
+  size: 'default' | 'wide' | 'half';
+  theme: 'light' | 'dark';
+  backgroundColor?: string;
+  textColor?: string;
+  icon?: ShelfCardIconName;
+  iconColor?: string;
+  eyebrow?: string;
+  eyebrowTone?: 'default' | 'orange';
+  title: string;
+  description?: string;
+  priceText?: string;
+  imageSrc?: string;
+  imageAlt?: string;
+  to?: string;
+  indicator?: 'chevron' | 'plus' | 'external';
+}
+
+export interface ShelfCardSlotDTO {
+  id: string;
+  kind: 'editorial' | 'stack';
+  card?: ShelfEditorialCardDTO;
+  stackCards?: ShelfEditorialCardDTO[];
+}
+
+export type ShelfProductSource = 'none' | 'featured' | 'all' | 'used' | 'category' | 'manual';
+
+export interface StorefrontShelfDTO {
+  id: string;
+  enabled: boolean;
+  mainTitle: string;
+  secondaryTitle?: string;
+  actionLabel?: string;
+  actionTo?: string;
+  scrollStep?: number;
+  productSource: ShelfProductSource;
+  productCardStyle: 'editorial' | 'product';
+  productEditorialTheme?: 'auto' | 'light' | 'dark';
+  categoryId?: string;
+  productIds?: string[];
+  productLimit?: number;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  leadingSlots: ShelfCardSlotDTO[];
+  trailingSlots: ShelfCardSlotDTO[];
+}
+
+export interface RelatedShelfConfigDTO {
+  enabled: boolean;
+  mainTitle: string;
+  secondaryTemplate: string;
+  fallbackSecondary: string;
+  actionLabel: string;
+  limit: number;
+}
+
+export interface StorefrontShelvesConfigDTO {
+  shelves: StorefrontShelfDTO[];
+  relatedShelf: RelatedShelfConfigDTO;
+  updatedAt?: string;
+}
+
+export type SeoTitleSeparator = '—' | '|' | '·' | '-' | '»';
+
+export interface SeoPageMetaDTO {
+  key: 'home' | 'products' | 'about' | 'contact';
+  path: string;
+  label: string;
+  focusKeyword?: string;
+  metaTitle: string;
+  metaDescription: string;
+  canonicalUrl?: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  noindex?: boolean;
+  nofollow?: boolean;
+}
+
+export interface SeoOrganizationDTO {
+  name: string;
+  legalName?: string;
+  logoUrl?: string;
+  phone?: string;
+  email?: string;
+  streetAddress?: string;
+  city?: string;
+  country?: string;
+  sameAs: string[];
+}
+
+export interface SeoRedirectRuleDTO {
+  id: string;
+  fromPath: string;
+  toPath: string;
+  statusCode: 301 | 302;
+  enabled: boolean;
+}
+
+export interface SeoConfigDTO {
+  siteName: string;
+  titleSeparator: SeoTitleSeparator;
+  titleTemplate: string;
+  siteUrl: string;
+  defaultTitle: string;
+  defaultDescription: string;
+  defaultKeywords: string;
+  defaultOgImage: string;
+  twitterCard: 'summary_large_image' | 'summary';
+  twitterHandle?: string;
+  locale: string;
+  robotsIndex: boolean;
+  robotsFollow: boolean;
+  robotsTxtExtra?: string;
+  googleSiteVerification?: string;
+  bingSiteVerification?: string;
+  enableSitemap: boolean;
+  enableProductSchema: boolean;
+  enableOrganizationSchema: boolean;
+  organization: SeoOrganizationDTO;
+  pages: SeoPageMetaDTO[];
+  redirects: SeoRedirectRuleDTO[];
+  updatedAt?: string;
+}
+
+export interface SeoAuditProductItemDTO {
+  _id: string;
+  name: string;
+  slug: string;
+  brand: string;
+  minPrice: string;
+  score: number;
+  status: 'good' | 'ok' | 'poor';
+  hasCustomSeo: boolean;
+  focusKeyword: string;
+  metaTitle: string;
+  metaDescription: string;
+  noindex: boolean;
+  issues: string[];
+}
+
+export interface SeoAuditDTO {
+  overallScore: number;
+  summary: {
+    totalProducts: number;
+    goodProducts: number;
+    okProducts: number;
+    poorProducts: number;
+    missingMetaDesc: number;
+    missingKeyword: number;
+    missingImage: number;
+    indexedUrls: number;
+  };
+  globalChecks: Array<{
+    id: string;
+    status: 'pass' | 'warn' | 'fail';
+    label: string;
+    detail: string;
+  }>;
+  productAudits: SeoAuditProductItemDTO[];
 }
 
 export interface ApiErrorPayload {

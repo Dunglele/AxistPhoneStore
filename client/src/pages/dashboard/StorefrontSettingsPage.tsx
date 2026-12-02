@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Headphones,
   Image as ImageIcon,
+  Layers,
   Link2,
   Loader2,
   Pause,
@@ -37,6 +38,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { StorefrontShelvesEditor } from './StorefrontShelvesEditor';
 
 const DEFAULT_CONFIG: HeroCarouselConfigDTO = {
   mode: 'random',
@@ -89,6 +91,7 @@ export function StorefrontSettingsPage() {
 
   const [config, setConfig] = useState<HeroCarouselConfigDTO>(DEFAULT_CONFIG);
   const [savedConfig, setSavedConfig] = useState<HeroCarouselConfigDTO>(DEFAULT_CONFIG);
+  const [activeTab, setActiveTab] = useState<'shelves' | 'hero'>('shelves');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -366,40 +369,80 @@ export function StorefrontSettingsPage() {
             Quản trị Storefront · Cấu hình trực tiếp
           </p>
           <h1 className="mt-1 text-[28px] font-semibold tracking-tight text-[#1d1d1f]">
-            Hero Carousel & Độ Trong Suốt
+            Giao diện Trang chủ & Kệ (sk-shelf)
           </h1>
           <p className="text-sm text-[#6e6e73]">
-            Thêm/xóa ảnh nền carousel, chuyển chế độ ngẫu nhiên hoặc tùy chỉnh, và kéo thanh độ trong suốt kèm xem trước tức thì.
+            Tùy biến toàn bộ các section kệ <code>sk-shelf</code>, ảnh nền Hero Carousel và độ trong suốt trực tiếp.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/" target="_blank" className="sk-btn sk-btn-secondary-neutral min-h-[44px] no-underline">
-            <ExternalLink className="size-4" aria-hidden="true" />
-            Xem Trang chủ
-          </Link>
+        {/* Section Switcher Tabs */}
+        <div
+          role="tablist"
+          aria-label="Khu vực cấu hình Storefront"
+          className="inline-flex rounded-full bg-[#e8e8ed] p-1 self-start sm:self-center"
+        >
           <button
             type="button"
-            onClick={() => {
-              setConfig(DEFAULT_CONFIG);
-              toast.info('Đã khôi phục thông số mặc định (bấm Lưu để áp dụng).');
-            }}
-            className="sk-btn sk-btn-secondary-neutral min-h-[44px]"
+            role="tab"
+            aria-selected={activeTab === 'shelves'}
+            onClick={() => setActiveTab('shelves')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold border-0 cursor-pointer transition-colors ${
+              activeTab === 'shelves'
+                ? 'bg-white text-[#1d1d1f] shadow-xs'
+                : 'bg-transparent text-[#6e6e73] hover:text-[#1d1d1f]'
+            }`}
           >
-            <RotateCcw className="size-4" aria-hidden="true" />
-            Mặc định
+            <Layers className="size-3.5" aria-hidden="true" />
+            Các Section Kệ (sk-shelf)
           </button>
           <button
             type="button"
-            disabled={saving || !isDirty}
-            onClick={() => void handleSave()}
-            className="sk-btn sk-btn-primary min-h-[44px] disabled:opacity-50"
+            role="tab"
+            aria-selected={activeTab === 'hero'}
+            onClick={() => setActiveTab('hero')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold border-0 cursor-pointer transition-colors ${
+              activeTab === 'hero'
+                ? 'bg-white text-[#1d1d1f] shadow-xs'
+                : 'bg-transparent text-[#6e6e73] hover:text-[#1d1d1f]'
+            }`}
           >
-            <Save className="size-4" aria-hidden="true" />
-            {saving ? 'Đang lưu...' : isDirty ? 'Lưu lên Trang chủ' : 'Đã đồng bộ'}
+            <ImageIcon className="size-3.5" aria-hidden="true" />
+            Hero Carousel & Độ mờ
           </button>
         </div>
       </div>
+
+      {activeTab === 'shelves' ? (
+        <StorefrontShelvesEditor />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Link to="/" target="_blank" className="sk-btn sk-btn-secondary-neutral min-h-[44px] no-underline">
+              <ExternalLink className="size-4" aria-hidden="true" />
+              Xem Trang chủ
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setConfig(DEFAULT_CONFIG);
+                toast.info('Đã khôi phục thông số mặc định (bấm Lưu để áp dụng).');
+              }}
+              className="sk-btn sk-btn-secondary-neutral min-h-[44px]"
+            >
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Mặc định
+            </button>
+            <button
+              type="button"
+              disabled={saving || !isDirty}
+              onClick={() => void handleSave()}
+              className="sk-btn sk-btn-primary min-h-[44px] disabled:opacity-50"
+            >
+              <Save className="size-4" aria-hidden="true" />
+              {saving ? 'Đang lưu...' : isDirty ? 'Lưu lên Trang chủ' : 'Đã đồng bộ'}
+            </button>
+          </div>
 
       {/* LIVE INTERACTIVE PREVIEW */}
       <section
@@ -976,6 +1019,8 @@ export function StorefrontSettingsPage() {
           )}
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }
