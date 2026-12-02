@@ -16,15 +16,24 @@ export interface ReplicaSetStatus {
   me?: string;
 }
 
+let connectPromise: Promise<mongoose.Connection> | null = null;
+
 export async function connectDB(uri?: string): Promise<mongoose.Connection> {
   const mongoUri = uri || getMongoUri();
   if (mongoose.connection.readyState === 1) {
     return mongoose.connection;
   }
-  await mongoose.connect(mongoUri, {
-    serverSelectionTimeoutMS: 10000,
-  });
-  return mongoose.connection;
+  if (!connectPromise) {
+    connectPromise = mongoose
+      .connect(mongoUri, {
+        serverSelectionTimeoutMS: 10000,
+      })
+      .then(() => mongoose.connection)
+      .finally(() => {
+        connectPromise = null;
+      });
+  }
+  return connectPromise;
 }
 
 export async function disconnectDB(): Promise<void> {

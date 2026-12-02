@@ -15,15 +15,24 @@ const PORT = process.env.PORT || 5000;
 
 // 1. Core Security & Ingress
 app.use(helmet());
-if (process.env.TRUSTED_PROXY_CIDRS) app.set('trust proxy', process.env.TRUSTED_PROXY_CIDRS);
+if (process.env.TRUSTED_PROXY_CIDRS) {
+  app.set('trust proxy', process.env.TRUSTED_PROXY_CIDRS);
+} else if (process.env.VERCEL) {
+  app.set('trust proxy', 1);
+}
 
 // 2. Request Tracing
 app.use(requestIdMiddleware);
 
 // 3. CORS Configuration
+const allowedOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000',
+    origin: allowedOrigins.length <= 1 ? (allowedOrigins[0] || 'http://localhost:3000') : allowedOrigins,
     credentials: true,
   }),
 );
@@ -39,12 +48,48 @@ app.use(
 );
 app.use(express.urlencoded({ extended: true }));
 
+// 4b. Lazy DB bootstrap for Vercel Serverless Functions
+let serverlessInitPromise: Promise<void> | null = null;
+async function ensureServerlessReady(): Promise<void> {
+  if (!serverlessInitPromise) {
+    serverlessInitPromise = (async () => {
+      await connectDB();
+      await prepareLoginLimit();
+    })().catch((err) => {
+      serverlessInitPromise = null;
+      throw err;
+    });
+  }
+  await serverlessInitPromise;
+}
+
+app.get('/', (_req, res) => {
+  res.json({ status: 'ok', service: 'AxistPhoneStore API', health: '/api/health' });
+});
+
+if (process.env.VERCEL) {
+  app.use('/api', (req, _res, next) => {
+    void ensureServerlessReady().then(
+      () => next(),
+      (err) => {
+        if (req.path === '/health') {
+          next();
+          return;
+        }
+        next(err);
+      },
+    );
+  });
+}
+
 // 5. API Routes & CSRF Protection
 app.use('/api', csrfProtection);
 app.use('/api', apiRoutes);
 
 // 6. Global Error Handling
 app.use(errorHandler);
+
+export default app;
 
 // 7. Server Initialization & Graceful Shutdown
 if (import.meta.main) {
