@@ -27,7 +27,11 @@ import { api, parseApiError } from '../../api/client';
 import type { HeroCarouselConfigDTO, UserDTO } from '../../contracts/types';
 import { hasPermission, ROLE_LABELS } from '../../contracts/permissions';
 import { formatDateTimeVN } from '../../contracts/format';
-import { isCloudinaryConfigured, uploadProductImage } from '../../services/imageUpload';
+import {
+  fetchUploadStatus,
+  isCloudinaryConfigured,
+  uploadProductImage,
+} from '../../services/imageUpload';
 import {
   ErrorState,
   PageSkeleton,
@@ -40,6 +44,8 @@ const DEFAULT_CONFIG: HeroCarouselConfigDTO = {
   imageOpacity: 0.34,
   scrimOpacity: 0.72,
   autoplayMs: 5500,
+  heroTitle: 'Cửa Hàng',
+  heroSubtitle: 'Cách tốt nhất để chọn mua smartphone chính hãng, minh bạch từng IMEI.',
 };
 
 const CURATED_TECH_PRESETS = [
@@ -101,7 +107,17 @@ export function StorefrontSettingsPage() {
   const [previewPaused, setPreviewPaused] = useState(false);
   const [previewFallbacks, setPreviewFallbacks] = useState<Record<number, boolean>>({});
 
-  const cloudinaryReady = isCloudinaryConfigured();
+  const [cloudinaryReady, setCloudinaryReady] = useState(() => isCloudinaryConfigured());
+
+  useEffect(() => {
+    let active = true;
+    void fetchUploadStatus().then((st) => {
+      if (active) setCloudinaryReady(st.configured);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loadConfig = useCallback(async () => {
     if (!canManage) return;
@@ -124,6 +140,14 @@ export function StorefrontSettingsPage() {
           typeof data?.data?.autoplayMs === 'number'
             ? data.data.autoplayMs
             : DEFAULT_CONFIG.autoplayMs,
+        heroTitle:
+          typeof data?.data?.heroTitle === 'string' && data.data.heroTitle.trim()
+            ? data.data.heroTitle
+            : DEFAULT_CONFIG.heroTitle,
+        heroSubtitle:
+          typeof data?.data?.heroSubtitle === 'string' && data.data.heroSubtitle.trim()
+            ? data.data.heroSubtitle
+            : DEFAULT_CONFIG.heroSubtitle,
         updatedAt: data?.data?.updatedAt,
       };
       setConfig(cfg);
@@ -164,6 +188,8 @@ export function StorefrontSettingsPage() {
       config.imageOpacity !== savedConfig.imageOpacity ||
       config.scrimOpacity !== savedConfig.scrimOpacity ||
       config.autoplayMs !== savedConfig.autoplayMs ||
+      (config.heroTitle ?? '') !== (savedConfig.heroTitle ?? '') ||
+      (config.heroSubtitle ?? '') !== (savedConfig.heroSubtitle ?? '') ||
       JSON.stringify(config.images) !== JSON.stringify(savedConfig.images)
     );
   }, [config, savedConfig]);
@@ -226,7 +252,7 @@ export function StorefrontSettingsPage() {
     try {
       const uploadedUrls: string[] = [];
       for (const file of files.slice(0, remainingSlots)) {
-        const res = await uploadProductImage(file);
+        const res = await uploadProductImage(file, 'hero');
         uploadedUrls.push(res.url);
       }
       addImageUrls(uploadedUrls);
@@ -262,6 +288,16 @@ export function StorefrontSettingsPage() {
       toast.error('Cần tối thiểu 1 ảnh khi chọn chế độ Ảnh tùy chỉnh.');
       return;
     }
+    const cleanTitle = (config.heroTitle ?? '').trim();
+    const cleanSub = (config.heroSubtitle ?? '').trim();
+    if (!cleanTitle) {
+      toast.error('Tiêu đề chính Hero không được để trống.');
+      return;
+    }
+    if (!cleanSub) {
+      toast.error('Mô tả phụ Hero không được để trống.');
+      return;
+    }
     setSaving(true);
     try {
       const { data } = await api.patch('/storefront/hero', {
@@ -270,6 +306,8 @@ export function StorefrontSettingsPage() {
         imageOpacity: config.imageOpacity,
         scrimOpacity: config.scrimOpacity,
         autoplayMs: config.autoplayMs,
+        heroTitle: cleanTitle,
+        heroSubtitle: cleanSub,
       });
       const updated: HeroCarouselConfigDTO = data?.data ?? config;
       setConfig(updated);
@@ -423,12 +461,12 @@ export function StorefrontSettingsPage() {
           <div className="relative z-[2] px-6 py-12 sm:px-10 sm:py-16 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div>
               <p className="text-5xl sm:text-6xl font-semibold tracking-tight text-[#1d1d1f]">
-                Cửa Hàng
+                {config.heroTitle || DEFAULT_CONFIG.heroTitle}
               </p>
             </div>
             <div className="max-w-sm md:text-right flex flex-col md:items-end">
               <p className="text-lg sm:text-xl font-semibold leading-snug text-[#1d1d1f]">
-                Cách tốt nhất để chọn mua smartphone chính hãng, minh bạch từng IMEI.
+                {config.heroSubtitle || DEFAULT_CONFIG.heroSubtitle}
               </p>
               <div className="mt-3 flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-full bg-white text-[#1d1d1f] shadow-xs">
@@ -494,6 +532,45 @@ export function StorefrontSettingsPage() {
               <p className="text-xs text-[#6e6e73]">
                 Kéo thanh trượt để tinh chỉnh độ nổi bật của ảnh nền và độ rõ chữ trên Hero.
               </p>
+            </div>
+          </div>
+
+          {/* Hero Title & Subtitle Copy Editor */}
+          <div className="space-y-3 rounded-2xl bg-[#f5f5f7] p-4">
+            <p className="text-xs font-semibold text-[#1d1d1f]">Nội dung chữ trên Hero</p>
+            <div>
+              <div className="mb-1 flex items-center justify-between text-[11px] text-[#6e6e73]">
+                <label htmlFor="hero-heading-input" className="font-medium text-[#424245]">
+                  Tiêu đề chính (<code>#store-hero-heading</code>) *
+                </label>
+                <span>{(config.heroTitle ?? '').length}/80</span>
+              </div>
+              <input
+                id="hero-heading-input"
+                type="text"
+                maxLength={80}
+                value={config.heroTitle ?? ''}
+                onChange={(e) => setConfig((prev) => ({ ...prev, heroTitle: e.target.value }))}
+                placeholder="VD: Cửa Hàng"
+                className="w-full min-h-[42px] rounded-xl border border-[#d2d2d7] bg-white px-3 text-sm font-semibold text-[#1d1d1f]"
+              />
+            </div>
+            <div>
+              <div className="mb-1 flex items-center justify-between text-[11px] text-[#6e6e73]">
+                <label htmlFor="hero-sub-input" className="font-medium text-[#424245]">
+                  Mô tả phụ (<code>.sk-hero-sub</code>) *
+                </label>
+                <span>{(config.heroSubtitle ?? '').length}/220</span>
+              </div>
+              <textarea
+                id="hero-sub-input"
+                rows={2}
+                maxLength={220}
+                value={config.heroSubtitle ?? ''}
+                onChange={(e) => setConfig((prev) => ({ ...prev, heroSubtitle: e.target.value }))}
+                placeholder="VD: Cách tốt nhất để chọn mua smartphone chính hãng, minh bạch từng IMEI."
+                className="w-full rounded-xl border border-[#d2d2d7] bg-white p-2.5 text-sm text-[#1d1d1f]"
+              />
             </div>
           </div>
 

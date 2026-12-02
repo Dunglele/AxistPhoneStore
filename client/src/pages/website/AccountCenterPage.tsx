@@ -50,6 +50,7 @@ import {
   ErrorState,
   PageSkeleton,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 export type AccountTab = 'overview' | 'orders' | 'saved' | 'warranties' | 'profile' | 'security';
 
@@ -118,6 +119,8 @@ export function AccountCenterPage({ defaultTab = 'overview' }: { defaultTab?: Ac
   // Order filters & cancel modal
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
   const [orderQuery, setOrderQuery] = useState('');
+  const [ordersPage, setOrdersPage] = useState(1);
+  const ordersPageSize = 5;
   const [cancelTarget, setCancelTarget] = useState<OrderDTO | null>(null);
   const [cancelling, setCancelling] = useState(false);
 
@@ -780,7 +783,10 @@ export function AccountCenterPage({ defaultTab = 'overview' }: { defaultTab?: Ac
                     <button
                       key={chip.key}
                       type="button"
-                      onClick={() => setOrderStatusFilter(chip.key)}
+                      onClick={() => {
+                        setOrderStatusFilter(chip.key);
+                        setOrdersPage(1);
+                      }}
                       className={`rounded-full px-3.5 py-1.5 text-xs font-semibold border-0 cursor-pointer transition-colors ${
                         orderStatusFilter === chip.key
                           ? 'bg-[#1d1d1f] text-white'
@@ -799,7 +805,10 @@ export function AccountCenterPage({ defaultTab = 'overview' }: { defaultTab?: Ac
                   <input
                     type="search"
                     value={orderQuery}
-                    onChange={(e) => setOrderQuery(e.target.value)}
+                    onChange={(e) => {
+                      setOrderQuery(e.target.value);
+                      setOrdersPage(1);
+                    }}
                     placeholder="Tìm mã đơn, sản phẩm, SKU..."
                     className="h-10 w-full rounded-full border border-[#d2d2d7] bg-[#fafafc] pl-9 pr-3 text-xs text-[#1d1d1f]"
                   />
@@ -819,7 +828,14 @@ export function AccountCenterPage({ defaultTab = 'overview' }: { defaultTab?: Ac
                 />
               ) : (
                 <div className="space-y-4">
-                  {filteredOrders.map((ord) => {
+                  {filteredOrders
+                    .slice(
+                      (Math.min(ordersPage, Math.max(1, Math.ceil(filteredOrders.length / ordersPageSize))) - 1) *
+                        ordersPageSize,
+                      Math.min(ordersPage, Math.max(1, Math.ceil(filteredOrders.length / ordersPageSize))) *
+                        ordersPageSize,
+                    )
+                    .map((ord) => {
                     const countdown = tick >= 0 ? countdownLabel(ord.reservationExpiresAt) : '—';
                     const stepIdx = getOrderStepIndex(ord.status);
                     return (
@@ -949,6 +965,16 @@ export function AccountCenterPage({ defaultTab = 'overview' }: { defaultTab?: Ac
                       </article>
                     );
                   })}
+                  <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+                    <PaginationBar
+                      page={Math.min(ordersPage, Math.max(1, Math.ceil(filteredOrders.length / ordersPageSize)))}
+                      pageSize={ordersPageSize}
+                      total={filteredOrders.length}
+                      unitLabel="đơn hàng"
+                      className="border-t-0 bg-white"
+                      onPageChange={setOrdersPage}
+                    />
+                  </div>
                 </div>
               )}
             </div>

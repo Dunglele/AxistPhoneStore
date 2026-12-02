@@ -23,6 +23,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 export function SuppliersPage() {
   const { user } = useOutletContext<{ user: UserDTO }>();
@@ -34,6 +35,8 @@ export function SuppliersPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Form modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -276,8 +279,11 @@ export function SuppliersPage() {
           }
         />
       ) : (
+        <div className="space-y-4">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {filteredSuppliers.map((s) => (
+          {filteredSuppliers
+            .slice((Math.min(page, Math.max(1, Math.ceil(filteredSuppliers.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredSuppliers.length / pageSize))) * pageSize)
+            .map((s) => (
             <article
               key={s._id}
               className="flex flex-col justify-between rounded-[28px] bg-white p-6 shadow-[2px_4px_12px_rgba(0,0,0,0.06)]"
@@ -355,6 +361,22 @@ export function SuppliersPage() {
               </div>
             </article>
           ))}
+        </div>
+        <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+          <PaginationBar
+            page={Math.min(page, Math.max(1, Math.ceil(filteredSuppliers.length / pageSize)))}
+            pageSize={pageSize}
+            total={filteredSuppliers.length}
+            unitLabel="nhà cung cấp"
+            pageSizeOptions={[10, 20]}
+            className="border-t-0 bg-white"
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
+        </div>
         </div>
       )}
 

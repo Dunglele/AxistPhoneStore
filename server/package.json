@@ -12,6 +12,8 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "migrate": "tsx --env-file-if-exists=.env src/db/migrate.ts",
     "seed": "tsx --env-file-if-exists=.env src/db/seed.ts",
+    "seed:catalog30": "tsx --env-file-if-exists=.env src/db/seedCatalog30.ts",
+    "seed:analytics": "tsx --env-file-if-exists=.env src/db/seedAnalytics.ts",
     "benchmark": "tsx --env-file-if-exists=.env scripts/benchmark.ts",
     "test": "tsx --test test/api.test.js test/acceptance.test.ts"
   },

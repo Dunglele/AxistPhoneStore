@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
 import {
-  ChevronLeft,
-  ChevronRight,
   Eye,
   RefreshCw,
   Search,
@@ -20,6 +18,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 const STATUS_OPTIONS: Array<{ value: '' | OrderStatus; label: string }> = [
   { value: '', label: 'Tất cả trạng thái' },
@@ -314,33 +313,14 @@ export function OrdersPage() {
             </table>
           </div>
 
-          {/* Pagination */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8e8ed] px-5 py-3.5 text-xs text-[#6e6e73]">
-            <span>
-              Trang <strong className="text-[#1d1d1f]">{pageInfo.page}</strong> · Tổng{' '}
-              <strong className="text-[#1d1d1f]">{pageInfo.total}</strong> đơn hàng
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={pageInfo.page <= 1}
-                onClick={() => updateFilter({ page: String(pageInfo.page - 1) })}
-                className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs"
-              >
-                <ChevronLeft className="size-3.5" aria-hidden="true" />
-                Trước
-              </button>
-              <button
-                type="button"
-                disabled={!pageInfo.hasNext}
-                onClick={() => updateFilter({ page: String(pageInfo.page + 1) })}
-                className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs"
-              >
-                Sau
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          <PaginationBar
+            page={pageInfo.page}
+            pageSize={pageInfo.limit}
+            total={pageInfo.total}
+            hasNext={pageInfo.hasNext}
+            unitLabel="đơn hàng"
+            onPageChange={(nextPage) => updateFilter({ page: String(nextPage) })}
+          />
         </div>
       )}
     </div>

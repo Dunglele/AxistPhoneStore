@@ -35,6 +35,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 interface DraftPoLine {
   id: string;
@@ -83,6 +84,8 @@ export function PurchasesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | PurchaseOrderStatus>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   // Create PO modal
@@ -337,7 +340,9 @@ export function PurchasesPage() {
         />
       ) : (
         <div className="space-y-4">
-          {filteredOrders.map((po) => {
+          {filteredOrders
+            .slice((Math.min(page, Math.max(1, Math.ceil(filteredOrders.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredOrders.length / pageSize))) * pageSize)
+            .map((po) => {
             const totalOrdered = po.lines.reduce((s, l) => s + l.orderedQty, 0);
             const totalReceived = po.lines.reduce((s, l) => s + l.receivedQty, 0);
             const pct = totalOrdered > 0 ? Math.round((totalReceived / totalOrdered) * 100) : 0;
@@ -505,6 +510,21 @@ export function PurchasesPage() {
               </article>
             );
           })}
+          <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+            <PaginationBar
+              page={Math.min(page, Math.max(1, Math.ceil(filteredOrders.length / pageSize)))}
+              pageSize={pageSize}
+              total={filteredOrders.length}
+              unitLabel="đơn mua hàng"
+              pageSizeOptions={[10, 20]}
+              className="border-t-0 bg-white"
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 

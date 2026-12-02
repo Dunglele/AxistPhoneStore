@@ -117,6 +117,7 @@ Sau khi khởi chạy thành công:
 | `RESERVATION_MINUTES` | `15` | Thời hạn giữ chỗ IMEI cho đơn `pending_payment` (phút) |
 | `PAYMENT_WEBHOOK_SECRET` | `dev-webhook-secret-change-me` | Khóa ký HMAC-SHA256 cho `/api/payments/webhook` |
 | `OUTBOX_BATCH_SIZE` | `20` | Số lượng event mỗi lượt xử lý của Outbox worker |
+| `CLOUDINARY_URL` | `cloudinary://<key>:<secret>@<cloud>` | Kết nối Cloudinary **Signed Upload** bảo mật ở tầng Backend (`POST /api/uploads/image`) |
 | `LOGIN_LIMIT_STORE` | `memory` (`mongo` cho multi-replica) | Nơi lưu bộ đếm rate-limit đăng nhập |
 
 ### Frontend (`client/.env`) — tham khảo [`client/.env.example`](./client/.env.example)

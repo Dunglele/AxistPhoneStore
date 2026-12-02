@@ -2,8 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   FileText,
   RefreshCw,
@@ -21,6 +19,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 interface AuditLogItem {
   _id: string;
@@ -315,32 +314,14 @@ export function AuditLogsPage() {
             </table>
           </div>
 
-          {/* Pagination */}
-          <div className="flex items-center justify-between border-t border-[#e8e8ed] px-5 py-3.5 text-xs text-[#6e6e73]">
-            <span>
-              Hiển thị {(page - 1) * limit + 1} – {Math.min(page * limit, total)} trên {total} bản ghi
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs disabled:opacity-40"
-              >
-                <ChevronLeft className="size-3.5" aria-hidden="true" />
-                Trước
-              </button>
-              <button
-                type="button"
-                disabled={!hasNext}
-                onClick={() => setPage((p) => p + 1)}
-                className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs disabled:opacity-40"
-              >
-                Sau
-                <ChevronRight className="size-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
+          <PaginationBar
+            page={page}
+            pageSize={limit}
+            total={total}
+            hasNext={hasNext}
+            unitLabel="bản ghi kiểm toán"
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

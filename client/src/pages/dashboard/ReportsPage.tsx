@@ -56,9 +56,21 @@ function getPresetDates(daysBack: number): { start: string; end: string } {
 
 function formatCompactVnd(value: number): string {
   if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)} tỷ`;
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)} tr`;
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(0)} tr`;
   if (value >= 1_000) return `${Math.round(value / 1_000)}k`;
   return String(value);
+}
+
+function formatShortDate(ymd: string): string {
+  const parts = ymd.split('-');
+  if (parts.length !== 3) return ymd;
+  return `${parts[2]}/${parts[1]}`;
+}
+
+function formatFullDate(ymd: string): string {
+  const parts = ymd.split('-');
+  if (parts.length !== 3) return ymd;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
 export function ReportsPage() {
@@ -67,7 +79,7 @@ export function ReportsPage() {
   const canViewCost = hasPermission(user, 'reports:cost');
 
   const initialRange = useMemo(() => getPresetDates(29), []);
-  const [preset, setPreset] = useState<'today' | '7d' | '30d' | 'custom'>('30d');
+  const [preset, setPreset] = useState<'today' | '7d' | '14d' | '30d' | 'custom'>('30d');
   const [startDate, setStartDate] = useState(initialRange.start);
   const [endDate, setEndDate] = useState(initialRange.end);
   const [rangeError, setRangeError] = useState('');
@@ -106,9 +118,9 @@ export function ReportsPage() {
     void loadReport(startDate, endDate);
   }, [loadReport, startDate, endDate]);
 
-  const applyPreset = (kind: 'today' | '7d' | '30d') => {
+  const applyPreset = (kind: 'today' | '7d' | '14d' | '30d') => {
     setPreset(kind);
-    const days = kind === 'today' ? 0 : kind === '7d' ? 6 : 29;
+    const days = kind === 'today' ? 0 : kind === '7d' ? 6 : kind === '14d' ? 13 : 29;
     const { start, end } = getPresetDates(days);
     setStartDate(start);
     setEndDate(end);
@@ -166,6 +178,7 @@ export function ReportsPage() {
               [
                 { id: 'today', label: 'Hôm nay' },
                 { id: '7d', label: '7 ngày' },
+                { id: '14d', label: '14 ngày' },
                 { id: '30d', label: '30 ngày' },
               ] as const
             ).map((btn) => (
@@ -406,33 +419,123 @@ export function ReportsPage() {
                 Chưa có giao dịch phát sinh trong khoảng ngày đã chọn.
               </p>
             ) : (
-              <div className="h-[340px] w-full">
+              <div className="h-[360px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   {chartType === 'bar' ? (
-                    <BarChart data={report.dailySeries} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e8e8ed" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6e6e73' }} />
-                      <YAxis tickFormatter={formatCompactVnd} tick={{ fontSize: 11, fill: '#6e6e73' }} />
-                      <Tooltip
-                        formatter={(value) => formatVnd(typeof value === 'number' || typeof value === 'string' ? value : 0)}
+                    <BarChart
+                      data={report.dailySeries}
+                      margin={{ top: 12, right: 16, left: 4, bottom: 4 }}
+                      barGap={4}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8ed" />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={formatShortDate}
+                        tick={{ fontSize: 11, fill: '#6e6e73' }}
+                        axisLine={{ stroke: '#e8e8ed' }}
+                        tickLine={false}
                       />
-                      <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Bar dataKey="revenue" name="Doanh số" fill="#0071e3" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="captured" name="Thực thu" fill="#008009" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="refunded" name="Hoàn tiền" fill="#e30000" radius={[6, 6, 0, 0]} />
+                      <YAxis
+                        tickFormatter={formatCompactVnd}
+                        tick={{ fontSize: 11, fill: '#6e6e73' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={58}
+                      />
+                      <Tooltip
+                        cursor={{ fill: 'rgba(0, 113, 227, 0.06)' }}
+                        contentStyle={{
+                          borderRadius: '16px',
+                          border: '1px solid #e8e8ed',
+                          boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+                          fontSize: '12px',
+                        }}
+                        labelFormatter={(label) => `Ngày ${formatFullDate(String(label))}`}
+                        formatter={(value, name) => [
+                          formatVnd(typeof value === 'number' || typeof value === 'string' ? value : 0),
+                          String(name),
+                        ]}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
+                      <Bar dataKey="revenue" name="Doanh số" fill="#0071e3" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                      <Bar dataKey="captured" name="Thực thu" fill="#008009" radius={[6, 6, 0, 0]} maxBarSize={24} />
+                      <Bar dataKey="refunded" name="Hoàn tiền" fill="#e30000" radius={[6, 6, 0, 0]} maxBarSize={24} />
                     </BarChart>
                   ) : (
-                    <AreaChart data={report.dailySeries} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e8e8ed" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#6e6e73' }} />
-                      <YAxis tickFormatter={formatCompactVnd} tick={{ fontSize: 11, fill: '#6e6e73' }} />
-                      <Tooltip
-                        formatter={(value) => formatVnd(typeof value === 'number' || typeof value === 'string' ? value : 0)}
+                    <AreaChart
+                      data={report.dailySeries}
+                      margin={{ top: 12, right: 16, left: 4, bottom: 4 }}
+                    >
+                      <defs>
+                        <linearGradient id="gradRevenue" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#0071e3" stopOpacity={0.32} />
+                          <stop offset="95%" stopColor="#0071e3" stopOpacity={0.02} />
+                        </linearGradient>
+                        <linearGradient id="gradCaptured" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#008009" stopOpacity={0.28} />
+                          <stop offset="95%" stopColor="#008009" stopOpacity={0.02} />
+                        </linearGradient>
+                        <linearGradient id="gradRefunded" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#e30000" stopOpacity={0.28} />
+                          <stop offset="95%" stopColor="#e30000" stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e8ed" />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={formatShortDate}
+                        tick={{ fontSize: 11, fill: '#6e6e73' }}
+                        axisLine={{ stroke: '#e8e8ed' }}
+                        tickLine={false}
                       />
-                      <Legend wrapperStyle={{ fontSize: '12px' }} />
-                      <Area type="monotone" dataKey="revenue" name="Doanh số" stroke="#0071e3" fill="#0071e3" fillOpacity={0.14} />
-                      <Area type="monotone" dataKey="captured" name="Thực thu" stroke="#008009" fill="#008009" fillOpacity={0.14} />
-                      <Area type="monotone" dataKey="refunded" name="Hoàn tiền" stroke="#e30000" fill="#e30000" fillOpacity={0.14} />
+                      <YAxis
+                        tickFormatter={formatCompactVnd}
+                        tick={{ fontSize: 11, fill: '#6e6e73' }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={58}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: '16px',
+                          border: '1px solid #e8e8ed',
+                          boxShadow: '0 8px 24px rgba(0,0,0,0.08)',
+                          fontSize: '12px',
+                        }}
+                        labelFormatter={(label) => `Ngày ${formatFullDate(String(label))}`}
+                        formatter={(value, name) => [
+                          formatVnd(typeof value === 'number' || typeof value === 'string' ? value : 0),
+                          String(name),
+                        ]}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }} />
+                      <Area
+                        type="monotone"
+                        dataKey="revenue"
+                        name="Doanh số"
+                        stroke="#0071e3"
+                        strokeWidth={2.5}
+                        fill="url(#gradRevenue)"
+                        activeDot={{ r: 5 }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="captured"
+                        name="Thực thu"
+                        stroke="#008009"
+                        strokeWidth={2.5}
+                        fill="url(#gradCaptured)"
+                        activeDot={{ r: 5 }}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="refunded"
+                        name="Hoàn tiền"
+                        stroke="#e30000"
+                        strokeWidth={2}
+                        fill="url(#gradRefunded)"
+                        activeDot={{ r: 4 }}
+                      />
                     </AreaChart>
                   )}
                 </ResponsiveContainer>

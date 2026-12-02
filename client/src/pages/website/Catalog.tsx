@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { api, errorMessage } from '../../api/client';
 import type { CategoryAttributeDef, CategoryDTO, PageInfo, ProductDTO } from '../../contracts/types';
 import { formatVnd } from '../../contracts/format';
 import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../../mocks/fixtures';
 import { ProductCard } from '../../components/store/ProductCard';
 import { EmptyState, ErrorState, PageSkeleton } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 const ENV_USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 const PAGE_LIMIT = 12;
@@ -660,32 +661,20 @@ export function Catalog() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <nav
-              aria-label="Phân trang danh mục"
-              className="mt-10 flex items-center justify-center gap-3"
-            >
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => updateParam({ page: String(page - 1) }, false)}
-                className="sk-btn sk-btn-secondary-neutral"
-              >
-                <ChevronLeft className="size-4" aria-hidden="true" />
-                Trang trước
-              </button>
-              <span className="text-sm font-medium text-[#424245]">
-                Trang {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={!pageInfo.hasNext && page >= totalPages}
-                onClick={() => updateParam({ page: String(page + 1) }, false)}
-                className="sk-btn sk-btn-secondary-neutral"
-              >
-                Trang sau
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </button>
-            </nav>
+            <div className="mt-10 overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+              <PaginationBar
+                page={page}
+                pageSize={PAGE_LIMIT}
+                total={pageInfo.total || products.length}
+                hasNext={pageInfo.hasNext}
+                unitLabel="sản phẩm"
+                className="border-t-0 bg-white"
+                onPageChange={(nextPage) => {
+                  updateParam({ page: String(nextPage) }, false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </div>
           )}
         </>
       )}

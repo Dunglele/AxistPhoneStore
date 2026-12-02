@@ -8,7 +8,6 @@ import {
   LogOut,
   Menu,
   ShoppingBag,
-  Smartphone,
   User as UserIcon,
   X,
 } from 'lucide-react';
@@ -385,10 +384,13 @@ export function Navbar() {
             aria-label="AxistPhoneStore — Trang chủ"
             onMouseEnter={() => setOpenMenuId(null)}
           >
-            <Smartphone className="size-4 text-[#1d1d1f]" aria-hidden="true" />
-            <span className="text-[13px] font-semibold tracking-tight text-[#1d1d1f]">
-              AxistPhoneStore
-            </span>
+            <img
+              src="/axist-logo.png"
+              alt="AxistPhoneStore"
+              width={34}
+              height={24}
+              className="h-6 w-auto object-contain select-none"
+            />
           </Link>
 
           {/* Desktop nav >= 834px */}

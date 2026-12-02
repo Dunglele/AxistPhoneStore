@@ -44,6 +44,8 @@ const DEFAULT_HERO_CONFIG: HeroCarouselConfigDTO = {
   imageOpacity: 0.34,
   scrimOpacity: 0.72,
   autoplayMs: 5500,
+  heroTitle: 'Cửa Hàng',
+  heroSubtitle: 'Cách tốt nhất để chọn mua smartphone chính hãng, minh bạch từng IMEI.',
 };
 
 export function Home() {
@@ -124,6 +126,14 @@ export function Home() {
             typeof heroRes.data.data.autoplayMs === 'number'
               ? heroRes.data.data.autoplayMs
               : DEFAULT_HERO_CONFIG.autoplayMs,
+          heroTitle:
+            typeof heroRes.data.data.heroTitle === 'string' && heroRes.data.data.heroTitle.trim()
+              ? heroRes.data.data.heroTitle
+              : DEFAULT_HERO_CONFIG.heroTitle,
+          heroSubtitle:
+            typeof heroRes.data.data.heroSubtitle === 'string' && heroRes.data.data.heroSubtitle.trim()
+              ? heroRes.data.data.heroSubtitle
+              : DEFAULT_HERO_CONFIG.heroSubtitle,
         });
       }
     } catch (err) {
@@ -253,12 +263,12 @@ export function Home() {
         <section className="sk-store-hero" aria-labelledby="store-hero-heading">
           <div>
             <h1 id="store-hero-heading" className="sk-hero-title">
-              Cửa Hàng
+              {heroConfig.heroTitle || DEFAULT_HERO_CONFIG.heroTitle}
             </h1>
           </div>
           <div className="sk-store-hero-right">
             <p className="sk-hero-sub">
-              Cách tốt nhất để chọn mua smartphone chính hãng, minh bạch từng IMEI.
+              {heroConfig.heroSubtitle || DEFAULT_HERO_CONFIG.heroSubtitle}
             </p>
             <div className="mt-4 flex items-center gap-2.5">
               <span className="flex size-9 items-center justify-center rounded-full bg-white text-[#1d1d1f] shadow-xs">

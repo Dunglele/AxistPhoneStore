@@ -311,6 +311,8 @@ const DEFAULT_HERO_CAROUSEL = {
   imageOpacity: 0.34,
   scrimOpacity: 0.72,
   autoplayMs: 5500,
+  heroTitle: 'Cửa Hàng',
+  heroSubtitle: 'Cách tốt nhất để chọn mua smartphone chính hãng, minh bạch từng IMEI.',
 };
 
 function isValidImageSource(value: string): boolean {
@@ -349,6 +351,14 @@ export async function getHeroCarouselConfig(
           typeof cfg?.autoplayMs === 'number'
             ? cfg.autoplayMs
             : DEFAULT_HERO_CAROUSEL.autoplayMs,
+        heroTitle:
+          typeof cfg?.heroTitle === 'string' && cfg.heroTitle.trim()
+            ? cfg.heroTitle.trim()
+            : DEFAULT_HERO_CAROUSEL.heroTitle,
+        heroSubtitle:
+          typeof cfg?.heroSubtitle === 'string' && cfg.heroSubtitle.trim()
+            ? cfg.heroSubtitle.trim()
+            : DEFAULT_HERO_CAROUSEL.heroSubtitle,
         updatedAt: doc?.updatedAt instanceof Date ? doc.updatedAt.toISOString() : undefined,
       },
     });
@@ -416,6 +426,26 @@ export async function updateHeroCarouselConfig(
       fieldErrors.autoplayMs = 'Thời gian chuyển slide phải từ 2.500ms đến 15.000ms.';
     }
 
+    const heroTitle =
+      body.heroTitle === undefined
+        ? DEFAULT_HERO_CAROUSEL.heroTitle
+        : typeof body.heroTitle === 'string'
+          ? body.heroTitle.trim()
+          : '';
+    if (!heroTitle || heroTitle.length > 80) {
+      fieldErrors.heroTitle = 'Tiêu đề chính Hero phải từ 1 đến 80 ký tự.';
+    }
+
+    const heroSubtitle =
+      body.heroSubtitle === undefined
+        ? DEFAULT_HERO_CAROUSEL.heroSubtitle
+        : typeof body.heroSubtitle === 'string'
+          ? body.heroSubtitle.trim()
+          : '';
+    if (!heroSubtitle || heroSubtitle.length > 220) {
+      fieldErrors.heroSubtitle = 'Mô tả phụ Hero phải từ 1 đến 220 ký tự.';
+    }
+
     if (Object.keys(fieldErrors).length > 0) {
       throw new AppError(
         422,
@@ -431,6 +461,8 @@ export async function updateHeroCarouselConfig(
       imageOpacity: Math.round(imageOpacity * 100) / 100,
       scrimOpacity: Math.round(scrimOpacity * 100) / 100,
       autoplayMs,
+      heroTitle,
+      heroSubtitle,
     };
 
     const updated = await StoreSetting.findOneAndUpdate(
@@ -457,6 +489,8 @@ export async function updateHeroCarouselConfig(
         imageOpacity: normalized.imageOpacity,
         scrimOpacity: normalized.scrimOpacity,
         autoplayMs: normalized.autoplayMs,
+        heroTitle: normalized.heroTitle,
+        heroSubtitle: normalized.heroSubtitle,
       },
     });
 

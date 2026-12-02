@@ -305,6 +305,7 @@ export interface SummaryReportDTO {
     sku: string;
     productName: string;
     quantity: number;
+    unitsSold: number;
     revenue: string;
   }>;
   dailyRevenue: Array<{
@@ -313,6 +314,13 @@ export interface SummaryReportDTO {
     orderCount: number;
   }>;
   dailyCash: DailyCashFlowRow[];
+  dailySeries: Array<{
+    date: string;
+    revenue: number;
+    captured: number;
+    refunded: number;
+    orders: number;
+  }>;
   inventoryByStatus: Record<DeviceStatus, number>;
   inventoryBuckets: {
     stock: number;
@@ -599,6 +607,46 @@ export async function getSummaryReport(
     quarantined: bucketRow?.quarantined ?? 0,
   };
 
+  const dailyRevenue = (orderFacet?.dailyRevenue ?? []).map((d) => ({
+    date: d._id,
+    salesRevenue: fromDecimal128(d.salesRevenue),
+    orderCount: d.orderCount,
+  }));
+
+  // Build unified chronological dailySeries (zero-filling dates for ranges <= 90 days so Bar & Area charts render smoothly)
+  const revByDate = new Map(dailyRevenue.map((r) => [r.date, r]));
+  const cashByDate = new Map(dailyCash.map((c) => [c.date, c]));
+  const dailySeries: SummaryReportDTO['dailySeries'] = [];
+
+  const totalDays = Math.round((range.endUtc.getTime() - range.startUtc.getTime()) / DAY_MS);
+  if (totalDays > 0 && totalDays <= 90 && (revByDate.size > 0 || cashByDate.size > 0)) {
+    for (let i = 0; i < totalDays; i += 1) {
+      const dayDate = formatVnDate(new Date(range.startUtc.getTime() + i * DAY_MS));
+      const rev = revByDate.get(dayDate);
+      const cash = cashByDate.get(dayDate);
+      dailySeries.push({
+        date: dayDate,
+        revenue: Number(rev?.salesRevenue ?? 0),
+        captured: Number(cash?.captured ?? 0),
+        refunded: Number(cash?.refunded ?? 0),
+        orders: rev?.orderCount ?? 0,
+      });
+    }
+  } else {
+    const allDates = Array.from(new Set([...revByDate.keys(), ...cashByDate.keys()])).sort();
+    for (const dayDate of allDates) {
+      const rev = revByDate.get(dayDate);
+      const cash = cashByDate.get(dayDate);
+      dailySeries.push({
+        date: dayDate,
+        revenue: Number(rev?.salesRevenue ?? 0),
+        captured: Number(cash?.captured ?? 0),
+        refunded: Number(cash?.refunded ?? 0),
+        orders: rev?.orderCount ?? 0,
+      });
+    }
+  }
+
   const summary: SummaryReportDTO = {
     period: {
       startDate: range.startDate,
@@ -624,14 +672,12 @@ export async function getSummaryReport(
       sku: p._id.sku,
       productName: p._id.productName,
       quantity: p.quantity,
+      unitsSold: p.quantity,
       revenue: fromDecimal128(p.revenue),
     })),
-    dailyRevenue: (orderFacet?.dailyRevenue ?? []).map((d) => ({
-      date: d._id,
-      salesRevenue: fromDecimal128(d.salesRevenue),
-      orderCount: d.orderCount,
-    })),
+    dailyRevenue,
     dailyCash,
+    dailySeries,
     inventoryByStatus,
     inventoryBuckets,
   };

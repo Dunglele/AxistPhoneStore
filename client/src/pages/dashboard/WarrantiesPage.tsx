@@ -28,6 +28,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 const STATUS_FLOW: WarrantyStatus[] = [
   'received',
@@ -52,6 +53,10 @@ export function WarrantiesPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [total, setTotal] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
 
   // Create Intake Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -84,18 +89,20 @@ export function WarrantiesPage() {
     setLoading(true);
     setError('');
     try {
-      const params: Record<string, string | number> = { limit: 50 };
+      const params: Record<string, string | number> = { page, limit: pageSize };
       if (statusFilter) params.status = statusFilter;
       if (searchQuery.trim()) params.q = searchQuery.trim();
       const res = await api.get('/warranties', { params });
       const list: WarrantyDTO[] = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
       setTickets(list);
+      setTotal(Number(res.data?.pageInfo?.total ?? list.length));
+      setHasNext(Boolean(res.data?.pageInfo?.hasNext));
     } catch (err) {
       setError(parseApiError(err).message);
     } finally {
       setLoading(false);
     }
-  }, [canView, statusFilter, searchQuery]);
+  }, [canView, statusFilter, searchQuery, page, pageSize]);
 
   useEffect(() => {
     void loadWarranties();
@@ -303,7 +310,10 @@ export function WarrantiesPage() {
           <input
             type="search"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             placeholder="Tìm mã phiếu, IMEI, tên khách hoặc SĐT..."
             aria-label="Tìm kiếm phiếu bảo hành"
             className="w-full min-h-[44px] rounded-xl border border-[#d2d2d7] pl-10 pr-3 text-sm"
@@ -312,7 +322,10 @@ export function WarrantiesPage() {
         <select
           aria-label="Lọc theo trạng thái bảo hành"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as '' | WarrantyStatus)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as '' | WarrantyStatus);
+            setPage(1);
+          }}
           className="min-h-[44px] rounded-xl border border-[#d2d2d7] bg-white px-3 text-sm md:w-60"
         >
           <option value="">Tất cả trạng thái</option>
@@ -417,6 +430,19 @@ export function WarrantiesPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hasNext={hasNext}
+            unitLabel="phiếu bảo hành"
+            pageSizeOptions={[10, 15, 30]}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

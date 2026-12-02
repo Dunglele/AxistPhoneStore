@@ -28,6 +28,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 function toBigInt(v: string | undefined): bigint {
   if (!v) return 0n;
@@ -53,6 +54,8 @@ export function ShiftsPage() {
   const [currentShift, setCurrentShift] = useState<ShiftClosingDTO | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Open Shift
   const [openingCash, setOpeningCash] = useState('2000000');
@@ -367,7 +370,9 @@ export function ShiftsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8e8ed] text-sm">
-                {shifts.map((s) => {
+                {shifts
+                  .slice((Math.min(page, Math.max(1, Math.ceil(shifts.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(shifts.length / pageSize))) * pageSize)
+                  .map((s) => {
                   const disc = toBigInt(s.discrepancy);
                   return (
                     <tr key={s._id} className="hover:bg-[#f5f5f7]/60">
@@ -426,6 +431,18 @@ export function ShiftsPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={Math.min(page, Math.max(1, Math.ceil(shifts.length / pageSize)))}
+            pageSize={pageSize}
+            total={shifts.length}
+            unitLabel="ca bán hàng"
+            pageSizeOptions={[10, 20]}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

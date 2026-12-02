@@ -33,6 +33,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 interface ReconcileDiscrepancy {
   sku: string;
@@ -134,18 +135,24 @@ export function InventoryPage() {
   const [invError, setInvError] = useState<string | null>(null);
   const [invSearch, setInvSearch] = useState('');
   const [modeFilter, setModeFilter] = useState<'all' | TrackingMode>('all');
+  const [invPage, setInvPage] = useState(1);
+  const [invPageSize, setInvPageSize] = useState(12);
 
   // Reconcile state
   const [reconciling, setReconciling] = useState(false);
   const [reconcileReport, setReconcileReport] = useState<ReconcileReport | null>(null);
 
-  // Tab 2: Physical devices ledger
+  // Tab 2: Physical devices ledger (server-side paginated)
   const [devices, setDevices] = useState<DeviceDTO[]>([]);
   const [devLoading, setDevLoading] = useState(true);
   const [devError, setDevError] = useState<string | null>(null);
   const [devSearch, setDevSearch] = useState('');
   const [devStatus, setDevStatus] = useState<'all' | DeviceStatus>('all');
   const [devOwnership, setDevOwnership] = useState<'all' | 'store' | 'customer'>('all');
+  const [devPage, setDevPage] = useState(1);
+  const [devPageSize, setDevPageSize] = useState(20);
+  const [devTotal, setDevTotal] = useState(0);
+  const [devHasNext, setDevHasNext] = useState(false);
 
   const fetchInventory = useCallback(async () => {
     setInvLoading(true);
@@ -164,18 +171,21 @@ export function InventoryPage() {
     setDevLoading(true);
     setDevError(null);
     try {
-      const params: Record<string, string | number> = { limit: 100 };
+      const params: Record<string, string | number> = { page: devPage, limit: devPageSize };
       if (devSearch.trim()) params.q = devSearch.trim();
       if (devStatus !== 'all') params.status = devStatus;
       if (devOwnership !== 'all') params.ownership = devOwnership;
       const { data } = await api.get('/devices', { params });
-      setDevices(Array.isArray(data?.data) ? (data.data as DeviceDTO[]) : []);
+      const list = Array.isArray(data?.data) ? (data.data as DeviceDTO[]) : [];
+      setDevices(list);
+      setDevTotal(Number(data?.pageInfo?.total ?? list.length));
+      setDevHasNext(Boolean(data?.pageInfo?.hasNext));
     } catch (err) {
       setDevError(parseApiError(err).message);
     } finally {
       setDevLoading(false);
     }
-  }, [devSearch, devStatus, devOwnership]);
+  }, [devSearch, devStatus, devOwnership, devPage, devPageSize]);
 
   useEffect(() => {
     if (!canRead) {
@@ -224,6 +234,12 @@ export function InventoryPage() {
       );
     });
   }, [inventory, invSearch, modeFilter]);
+
+  const invSafePage = Math.min(invPage, Math.max(1, Math.ceil(filteredInventory.length / invPageSize)));
+  const paginatedInventory = useMemo(() => {
+    const start = (invSafePage - 1) * invPageSize;
+    return filteredInventory.slice(start, start + invPageSize);
+  }, [filteredInventory, invSafePage, invPageSize]);
 
   const bucketTotals = useMemo(() => {
     return inventory.reduce(
@@ -461,7 +477,10 @@ export function InventoryPage() {
               <input
                 type="search"
                 value={invSearch}
-                onChange={(e) => setInvSearch(e.target.value)}
+                onChange={(e) => {
+                  setInvSearch(e.target.value);
+                  setInvPage(1);
+                }}
                 placeholder="Tìm theo mã SKU, tên sản phẩm hoặc hãng..."
                 className="h-11 w-full rounded-xl border border-[#d2d2d7] bg-white pl-10 pr-4 text-[15px] text-[#1d1d1f]"
               />
@@ -469,7 +488,10 @@ export function InventoryPage() {
             <select
               aria-label="Lọc kiểu quản lý"
               value={modeFilter}
-              onChange={(e) => setModeFilter(e.target.value as 'all' | TrackingMode)}
+              onChange={(e) => {
+                setModeFilter(e.target.value as 'all' | TrackingMode);
+                setInvPage(1);
+              }}
               className="h-11 rounded-xl border border-[#d2d2d7] bg-white px-3.5 text-[15px] text-[#1d1d1f]"
             >
               <option value="all">Tất cả kiểu quản lý</option>
@@ -505,7 +527,7 @@ export function InventoryPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e8e8ed]">
-                    {filteredInventory.map((row) => (
+                    {paginatedInventory.map((row) => (
                       <tr key={row._id} className="hover:bg-[#f5f5f7]/60">
                         <td className="px-5 py-3.5 font-mono text-xs font-semibold text-[#1d1d1f]">
                           {row.sku}
@@ -543,6 +565,18 @@ export function InventoryPage() {
                   </tbody>
                 </table>
               </div>
+              <PaginationBar
+                page={invSafePage}
+                pageSize={invPageSize}
+                total={filteredInventory.length}
+                unitLabel="mã SKU"
+                pageSizeOptions={[12, 24, 50]}
+                onPageChange={setInvPage}
+                onPageSizeChange={(next) => {
+                  setInvPageSize(next);
+                  setInvPage(1);
+                }}
+              />
             </div>
           )}
         </div>
@@ -560,7 +594,10 @@ export function InventoryPage() {
               <input
                 type="search"
                 value={devSearch}
-                onChange={(e) => setDevSearch(e.target.value)}
+                onChange={(e) => {
+                  setDevSearch(e.target.value);
+                  setDevPage(1);
+                }}
                 placeholder="Tìm chính xác IMEI 15 số, Serial hoặc mã SKU..."
                 className="h-11 w-full rounded-xl border border-[#d2d2d7] bg-white pl-10 pr-4 font-mono text-sm text-[#1d1d1f]"
               />
@@ -569,7 +606,10 @@ export function InventoryPage() {
             <select
               aria-label="Lọc trạng thái thiết bị"
               value={devStatus}
-              onChange={(e) => setDevStatus(e.target.value as 'all' | DeviceStatus)}
+              onChange={(e) => {
+                setDevStatus(e.target.value as 'all' | DeviceStatus);
+                setDevPage(1);
+              }}
               className="h-11 rounded-xl border border-[#d2d2d7] bg-white px-3.5 text-[15px] text-[#1d1d1f] md:col-span-3"
             >
               <option value="all">Tất cả trạng thái máy</option>
@@ -583,7 +623,10 @@ export function InventoryPage() {
             <select
               aria-label="Lọc quyền sở hữu"
               value={devOwnership}
-              onChange={(e) => setDevOwnership(e.target.value as 'all' | 'store' | 'customer')}
+              onChange={(e) => {
+                setDevOwnership(e.target.value as 'all' | 'store' | 'customer');
+                setDevPage(1);
+              }}
               className="h-11 rounded-xl border border-[#d2d2d7] bg-white px-3.5 text-[15px] text-[#1d1d1f] md:col-span-3"
             >
               <option value="all">Tất cả quyền sở hữu</option>
@@ -679,6 +722,19 @@ export function InventoryPage() {
                   </tbody>
                 </table>
               </div>
+              <PaginationBar
+                page={devPage}
+                pageSize={devPageSize}
+                total={devTotal}
+                hasNext={devHasNext}
+                unitLabel="thiết bị"
+                pageSizeOptions={[15, 20, 50]}
+                onPageChange={setDevPage}
+                onPageSizeChange={(next) => {
+                  setDevPageSize(next);
+                  setDevPage(1);
+                }}
+              />
             </div>
           )}
         </div>

@@ -29,6 +29,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 const CARRIERS = ['GHN', 'GHTK', 'Viettel Post', 'J&T Express', 'Ahamove'];
 
@@ -49,6 +50,10 @@ export function ShipmentsPage() {
   const [statusFilter, setStatusFilter] = useState<'' | ShipmentStatus>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
+  const [total, setTotal] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
 
   // Create Shipment Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -79,7 +84,7 @@ export function ShipmentsPage() {
     setLoading(true);
     setError('');
     try {
-      const params: Record<string, string | number> = { limit: 50 };
+      const params: Record<string, string | number> = { page, limit: pageSize };
       if (statusFilter) params.status = statusFilter;
       const [shipRes, paidRes, codRes] = await Promise.allSettled([
         api.get('/shipments', { params }),
@@ -91,6 +96,8 @@ export function ShipmentsPage() {
         ? shipRes.value.data
         : (shipRes.value.data?.data ?? []);
       setShipments(list);
+      setTotal(Number(shipRes.value.data?.pageInfo?.total ?? list.length));
+      setHasNext(Boolean(shipRes.value.data?.pageInfo?.hasNext));
 
       const combined: OrderDTO[] = [];
       for (const r of [paidRes, codRes]) {
@@ -107,7 +114,7 @@ export function ShipmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canView, canManage, statusFilter]);
+  }, [canView, canManage, statusFilter, page, pageSize]);
 
   useEffect(() => {
     void loadData();
@@ -306,7 +313,10 @@ export function ShipmentsPage() {
             <button
               key={st || 'all'}
               type="button"
-              onClick={() => setStatusFilter(st)}
+              onClick={() => {
+                setStatusFilter(st);
+                setPage(1);
+              }}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium border cursor-pointer ${
                 statusFilter === st
                   ? 'bg-[#1d1d1f] text-white border-[#1d1d1f]'
@@ -455,6 +465,19 @@ export function ShipmentsPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            hasNext={hasNext}
+            unitLabel="vận đơn"
+            pageSizeOptions={[10, 15, 30]}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

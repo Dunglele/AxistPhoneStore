@@ -29,6 +29,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 interface LocationItem {
   code: string;
@@ -82,6 +83,8 @@ export function ReceiptsPage() {
   const canAccess = canPost || hasPermission(user, 'purchasing:approve');
 
   const [activeTab, setActiveTab] = useState<'create' | 'history'>(canPost ? 'create' : 'history');
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
   const [receipts, setReceipts] = useState<GoodsReceiptDTO[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderDTO[]>([]);
   const [locations, setLocations] = useState<LocationItem[]>([]);
@@ -706,7 +709,9 @@ export function ReceiptsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {receipts.map((gr) => (
+          {receipts
+            .slice((Math.min(historyPage, Math.max(1, Math.ceil(receipts.length / historyPageSize))) - 1) * historyPageSize, Math.min(historyPage, Math.max(1, Math.ceil(receipts.length / historyPageSize))) * historyPageSize)
+            .map((gr) => (
             <article
               key={gr._id}
               className="rounded-[28px] bg-white p-6 shadow-[2px_4px_12px_rgba(0,0,0,0.06)] space-y-4"
@@ -778,6 +783,21 @@ export function ReceiptsPage() {
               </div>
             </article>
           ))}
+          <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+            <PaginationBar
+              page={Math.min(historyPage, Math.max(1, Math.ceil(receipts.length / historyPageSize)))}
+              pageSize={historyPageSize}
+              total={receipts.length}
+              unitLabel="phiếu nhập kho"
+              pageSizeOptions={[10, 20]}
+              className="border-t-0 bg-white"
+              onPageChange={setHistoryPage}
+              onPageSizeChange={(next) => {
+                setHistoryPageSize(next);
+                setHistoryPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 

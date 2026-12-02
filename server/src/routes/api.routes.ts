@@ -19,6 +19,7 @@ import returnsRoutes from './returns.routes.js';
 import shipmentsRoutes from './shipments.routes.js';
 import stockcountsRoutes from './stockcounts.routes.js';
 import reportsRoutes from './reports.routes.js';
+import uploadsRoutes from './uploads.routes.js';
 
 const router = Router();
 
@@ -53,5 +54,6 @@ router.use('/returns', returnsRoutes);
 router.use('/', shipmentsRoutes); // /shipments, /shipping/events
 router.use('/stock-counts', stockcountsRoutes);
 router.use('/reports', reportsRoutes);
+router.use('/uploads', uploadsRoutes);
 
 export default router;

@@ -46,6 +46,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 interface PosCartLine {
   key: string; // deviceId for serialized, sku for bulk
@@ -94,6 +95,8 @@ export function PosPage() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [catalogPage, setCatalogPage] = useState(1);
+  const catalogPageSize = 12;
   const [imeiScanInput, setImeiScanInput] = useState('');
   const [scanAlert, setScanAlert] = useState<{ tone: 'error' | 'info'; message: string } | null>(null);
   const [scanningImei, setScanningImei] = useState(false);
@@ -936,7 +939,10 @@ export function PosPage() {
               <div className="inline-flex rounded-full bg-[#f5f5f7] p-1">
                 <button
                   type="button"
-                  onClick={() => setSourceTab('devices')}
+                  onClick={() => {
+                    setSourceTab('devices');
+                    setCatalogPage(1);
+                  }}
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer border-0 ${
                     sourceTab === 'devices'
                       ? 'bg-[#1d1d1f] text-white'
@@ -947,7 +953,10 @@ export function PosPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSourceTab('skus')}
+                  onClick={() => {
+                    setSourceTab('skus');
+                    setCatalogPage(1);
+                  }}
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold cursor-pointer border-0 ${
                     sourceTab === 'skus'
                       ? 'bg-[#1d1d1f] text-white'
@@ -966,7 +975,10 @@ export function PosPage() {
                 <input
                   type="search"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCatalogPage(1);
+                  }}
                   placeholder="Lọc theo tên, SKU, IMEI..."
                   aria-label="Lọc danh sách sản phẩm"
                   className="w-full min-h-[44px] rounded-xl border border-[#d2d2d7] bg-white pl-9 pr-3 text-sm"
@@ -990,8 +1002,16 @@ export function PosPage() {
                   description="Chỉ những máy ở trạng thái Khả dụng (available) mới được phép thêm vào giỏ POS."
                 />
               ) : (
-                <div className="max-h-[540px] overflow-y-auto divide-y divide-[#e8e8ed] pr-1">
-                  {filteredDevices.map((dev) => {
+                <div className="space-y-2">
+                <div className="max-h-[520px] overflow-y-auto divide-y divide-[#e8e8ed] pr-1">
+                  {filteredDevices
+                    .slice(
+                      (Math.min(catalogPage, Math.max(1, Math.ceil(filteredDevices.length / catalogPageSize))) - 1) *
+                        catalogPageSize,
+                      Math.min(catalogPage, Math.max(1, Math.ceil(filteredDevices.length / catalogPageSize))) *
+                        catalogPageSize,
+                    )
+                    .map((dev) => {
                     const inCart = cart.some((l) => l.deviceId === dev._id);
                     const skuInfo = skuMap.get(dev.sku);
                     return (
@@ -1033,6 +1053,15 @@ export function PosPage() {
                     );
                   })}
                 </div>
+                <PaginationBar
+                  page={Math.min(catalogPage, Math.max(1, Math.ceil(filteredDevices.length / catalogPageSize)))}
+                  pageSize={catalogPageSize}
+                  total={filteredDevices.length}
+                  unitLabel="thiết bị khả dụng"
+                  className="rounded-2xl border border-[#e8e8ed]"
+                  onPageChange={setCatalogPage}
+                />
+                </div>
               )
             ) : filteredSkus.length === 0 ? (
               <EmptyState
@@ -1040,8 +1069,16 @@ export function PosPage() {
                 description="Thử tìm kiếm với từ khóa hoặc mã SKU khác."
               />
             ) : (
-              <div className="max-h-[540px] overflow-y-auto divide-y divide-[#e8e8ed] pr-1">
-                {filteredSkus.map((s) => (
+              <div className="space-y-2">
+              <div className="max-h-[520px] overflow-y-auto divide-y divide-[#e8e8ed] pr-1">
+                {filteredSkus
+                  .slice(
+                    (Math.min(catalogPage, Math.max(1, Math.ceil(filteredSkus.length / catalogPageSize))) - 1) *
+                      catalogPageSize,
+                    Math.min(catalogPage, Math.max(1, Math.ceil(filteredSkus.length / catalogPageSize))) *
+                      catalogPageSize,
+                  )
+                  .map((s) => (
                   <div
                     key={s.sku}
                     className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
@@ -1076,6 +1113,15 @@ export function PosPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+              <PaginationBar
+                page={Math.min(catalogPage, Math.max(1, Math.ceil(filteredSkus.length / catalogPageSize)))}
+                pageSize={catalogPageSize}
+                total={filteredSkus.length}
+                unitLabel="mã SKU"
+                className="rounded-2xl border border-[#e8e8ed]"
+                onPageChange={setCatalogPage}
+              />
               </div>
             )}
           </div>

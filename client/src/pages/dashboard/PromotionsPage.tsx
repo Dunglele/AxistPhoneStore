@@ -14,6 +14,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 function toLocalDateTimeInput(iso?: string): string {
   if (!iso) return '';
@@ -32,6 +33,8 @@ export function PromotionsPage() {
   const [promotions, setPromotions] = useState<PromotionDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -261,7 +264,9 @@ export function PromotionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8e8ed] text-sm">
-                {promotions.map((p) => {
+                {promotions
+                  .slice((Math.min(page, Math.max(1, Math.ceil(promotions.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(promotions.length / pageSize))) * pageSize)
+                  .map((p) => {
                   const consumed = p.usedCount + p.reservedCount;
                   const pct = p.quota > 0 ? Math.min(100, Math.round((consumed / p.quota) * 100)) : 0;
                   const exhausted = p.quota > 0 && consumed >= p.quota;
@@ -337,6 +342,18 @@ export function PromotionsPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={Math.min(page, Math.max(1, Math.ceil(promotions.length / pageSize)))}
+            pageSize={pageSize}
+            total={promotions.length}
+            unitLabel="chương trình khuyến mãi"
+            pageSizeOptions={[10, 20]}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

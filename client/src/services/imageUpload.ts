@@ -1,8 +1,18 @@
+import axios from 'axios';
+import { api, parseApiError } from '../api/client';
+
 export interface UploadedImageResult {
   url: string;
   provider: 'cloudinary' | 'local-compressed';
   originalName: string;
   sizeBytes: number;
+}
+
+export interface UploadProviderStatus {
+  configured: boolean;
+  provider: 'cloudinary' | 'local';
+  mode: 'signed-backend' | 'unsigned-client' | 'local';
+  cloudName?: string;
 }
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -16,10 +26,50 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_RAW_FILE_BYTES = 8 * 1024 * 1024; // 8 MB raw file input cap
 const MAX_LOCAL_DIMENSION = 960;
 
+let cachedStatus: UploadProviderStatus | null = null;
+
 export function isCloudinaryConfigured(): boolean {
+  if (cachedStatus?.configured) return true;
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
   return Boolean(cloudName && uploadPreset);
+}
+
+export async function fetchUploadStatus(): Promise<UploadProviderStatus> {
+  if (cachedStatus) return cachedStatus;
+
+  try {
+    const { data } = await api.get('/uploads/status');
+    if (data?.data?.configured) {
+      cachedStatus = {
+        configured: true,
+        provider: 'cloudinary',
+        mode: 'signed-backend',
+        cloudName: data.data.cloudName,
+      };
+      return cachedStatus;
+    }
+  } catch {
+    // Ignore status probe errors and check client-side unsigned preset below
+  }
+
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
+  if (cloudName && uploadPreset) {
+    cachedStatus = {
+      configured: true,
+      provider: 'cloudinary',
+      mode: 'unsigned-client',
+      cloudName,
+    };
+    return cachedStatus;
+  }
+
+  return {
+    configured: false,
+    provider: 'local',
+    mode: 'local',
+  };
 }
 
 function readFileAsDataUrl(file: File): Promise<string> {
@@ -75,11 +125,15 @@ function compressImageToDataUrl(file: File): Promise<string> {
 }
 
 /**
- * Upload product image with automatic Cloudinary integration when configured:
- * - If VITE_CLOUDINARY_CLOUD_NAME + VITE_CLOUDINARY_UPLOAD_PRESET are present -> uploads directly to Cloudinary and returns `secure_url`.
- * - Otherwise -> resizes/compresses cleanly into a lightweight Data URL so saving to MongoDB works immediately until Cloudinary is connected.
+ * Uploads an image with priority:
+ * 1. Backend Signed Cloudinary Upload (`POST /api/uploads/image`, backed by server/.env CLOUDINARY_URL)
+ * 2. Client Unsigned Cloudinary Preset (if VITE_CLOUDINARY_* configured)
+ * 3. Lightweight local `<canvas>` compression fallback when Cloudinary is not configured.
  */
-export async function uploadProductImage(file: File): Promise<UploadedImageResult> {
+export async function uploadProductImage(
+  file: File,
+  folder: 'products' | 'hero' | 'general' = 'products',
+): Promise<UploadedImageResult> {
   if (!ALLOWED_MIME_TYPES.has(file.type)) {
     throw new Error('Định dạng ảnh không hỗ trợ. Vui lòng chọn JPG, PNG, WebP, GIF hoặc AVIF.');
   }
@@ -87,20 +141,50 @@ export async function uploadProductImage(file: File): Promise<UploadedImageResul
     throw new Error('Dung lượng ảnh vượt quá 8MB. Vui lòng chọn ảnh nhẹ hơn.');
   }
 
+  // 1. Try Signed Backend Cloudinary Upload first (uses server/.env CLOUDINARY_URL securely)
+  try {
+    const { data } = await api.post(`/uploads/image?folder=${encodeURIComponent(folder)}`, file, {
+      headers: { 'Content-Type': file.type },
+    });
+    const uploadedUrl = data?.data?.url;
+    if (typeof uploadedUrl === 'string' && uploadedUrl.startsWith('http')) {
+      return {
+        url: uploadedUrl,
+        provider: 'cloudinary',
+        originalName: file.name,
+        sizeBytes: Number(data?.data?.bytes ?? file.size),
+      };
+    }
+  } catch (err) {
+    // Only fall back when backend explicitly reports Cloudinary is not configured (503)
+    const isNotConfigured =
+      axios.isAxiosError(err) &&
+      (err.response?.status === 503 ||
+        (err.response?.data as { code?: string } | undefined)?.code === 'CLOUDINARY_NOT_CONFIGURED');
+    if (!isNotConfigured) {
+      throw new Error(parseApiError(err).message);
+    }
+  }
+
+  // 2. Fallback to optional client unsigned Cloudinary preset
   const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
   const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
-  const folder = import.meta.env.VITE_CLOUDINARY_FOLDER?.trim() || 'axist-phone-store/products';
+  const clientFolder =
+    import.meta.env.VITE_CLOUDINARY_FOLDER?.trim() || `axist-phone-store/${folder}`;
 
   if (cloudName && uploadPreset) {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', uploadPreset);
-    formData.append('folder', folder);
+    formData.append('folder', clientFolder);
 
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
-      method: 'POST',
-      body: formData,
-    });
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+      {
+        method: 'POST',
+        body: formData,
+      },
+    );
 
     if (!response.ok) {
       let detail = `HTTP ${response.status}`;
@@ -108,7 +192,7 @@ export async function uploadProductImage(file: File): Promise<UploadedImageResul
         const errJson = (await response.json()) as { error?: { message?: string } };
         if (errJson?.error?.message) detail = errJson.error.message;
       } catch {
-        // ignore JSON parse errors
+        // Ignore parse error
       }
       throw new Error(`Tải ảnh lên Cloudinary thất bại: ${detail}`);
     }
@@ -126,12 +210,12 @@ export async function uploadProductImage(file: File): Promise<UploadedImageResul
     };
   }
 
-  // Fallback local preview mode until Cloudinary env vars are connected
+  // 3. Final fallback: local compressed Data URL
   const dataUrl = await compressImageToDataUrl(file);
   return {
     url: dataUrl,
     provider: 'local-compressed',
     originalName: file.name,
-    sizeBytes: dataUrl.length,
+    sizeBytes: Math.round((dataUrl.length * 3) / 4),
   };
 }

@@ -144,6 +144,8 @@ const heroCarouselSchema = new Schema({
     imageOpacity: { type: Number, default: 0.34, min: 0.05, max: 1, required: true },
     scrimOpacity: { type: Number, default: 0.72, min: 0, max: 0.95, required: true },
     autoplayMs: { type: Number, default: 5500, min: 2500, max: 15000, required: true },
+    heroTitle: { type: String, trim: true, maxlength: 80 },
+    heroSubtitle: { type: String, trim: true, maxlength: 220 },
 }, { _id: false });
 const storeSettingSchema = new Schema({
     key: { type: String, required: true, trim: true },

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   Cloud,
@@ -9,7 +9,11 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { isCloudinaryConfigured, uploadProductImage } from '../../services/imageUpload';
+import {
+  fetchUploadStatus,
+  isCloudinaryConfigured,
+  uploadProductImage,
+} from '../../services/imageUpload';
 
 interface VariantImageEditorProps {
   images: string[];
@@ -38,7 +42,7 @@ function getImageSourceLabel(url: string): string {
   return 'Link URL';
 }
 
-export function VariantImageEditor({
+export const VariantImageEditor = memo(function VariantImageEditor({
   images,
   onChange,
   variantIndex,
@@ -50,7 +54,17 @@ export function VariantImageEditor({
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const cloudinaryReady = isCloudinaryConfigured();
+  const [cloudinaryReady, setCloudinaryReady] = useState(() => isCloudinaryConfigured());
+
+  useEffect(() => {
+    let active = true;
+    void fetchUploadStatus().then((st) => {
+      if (active) setCloudinaryReady(st.configured);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleAddUrl() {
     const lines = urlInput
@@ -354,4 +368,4 @@ export function VariantImageEditor({
       )}
     </div>
   );
-}
+});

@@ -29,6 +29,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 export function UsersPage() {
   const { user: currentUser } = useOutletContext<{ user: UserDTO }>();
@@ -40,6 +41,8 @@ export function UsersPage() {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | UserRole>('all');
   const [activeFilter, setActiveFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   // Create / Edit modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -348,7 +351,9 @@ export function UsersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8e8ed]">
-                {filteredUsers.map((u) => {
+                {filteredUsers
+                  .slice((Math.min(page, Math.max(1, Math.ceil(filteredUsers.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filteredUsers.length / pageSize))) * pageSize)
+                  .map((u) => {
                   const roles = getUserRoles(u);
                   const isSelf = u._id === currentUser._id;
                   return (
@@ -448,6 +453,18 @@ export function UsersPage() {
               </tbody>
             </table>
           </div>
+          <PaginationBar
+            page={Math.min(page, Math.max(1, Math.ceil(filteredUsers.length / pageSize)))}
+            pageSize={pageSize}
+            total={filteredUsers.length}
+            unitLabel="tài khoản"
+            pageSizeOptions={[10, 15, 30]}
+            onPageChange={setPage}
+            onPageSizeChange={(next) => {
+              setPageSize(next);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

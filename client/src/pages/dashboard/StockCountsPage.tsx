@@ -28,6 +28,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 interface LocationOption {
   code: string;
@@ -59,6 +60,8 @@ export function StockCountsPage() {
   const [locations, setLocations] = useState<LocationOption[]>(DEFAULT_LOCATIONS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   // Create Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -274,7 +277,9 @@ export function StockCountsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {counts.map((sc) => {
+          {counts
+            .slice((Math.min(page, Math.max(1, Math.ceil(counts.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(counts.length / pageSize))) * pageSize)
+            .map((sc) => {
             const isSameMaker = sc.createdBy === user._id;
             const hasProtectedDiff = sc.differences?.some(
               (d) => d.expectedStatus === 'reserved' || d.expectedStatus === 'shipped',
@@ -418,6 +423,21 @@ export function StockCountsPage() {
               </div>
             );
           })}
+          <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+            <PaginationBar
+              page={Math.min(page, Math.max(1, Math.ceil(counts.length / pageSize)))}
+              pageSize={pageSize}
+              total={counts.length}
+              unitLabel="phiếu kiểm kê"
+              pageSizeOptions={[10, 20]}
+              className="border-t-0 bg-white"
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 

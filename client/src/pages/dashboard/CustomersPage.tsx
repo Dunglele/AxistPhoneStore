@@ -32,6 +32,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 const MAX_ADDRESSES = 5;
 
@@ -386,29 +387,14 @@ export function CustomersPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between border-t border-[#e8e8ed] px-5 py-3 text-xs text-[#6e6e73]">
-            <span>
-              Trang {pageInfo.page} · Tổng {pageInfo.total} khách hàng
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs"
-              >
-                Trước
-              </button>
-              <button
-                type="button"
-                disabled={!pageInfo.hasNext}
-                onClick={() => setPage((p) => p + 1)}
-                className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs"
-              >
-                Sau
-              </button>
-            </div>
-          </div>
+          <PaginationBar
+            page={pageInfo.page}
+            pageSize={pageInfo.limit}
+            total={pageInfo.total}
+            hasNext={pageInfo.hasNext}
+            unitLabel="khách hàng"
+            onPageChange={setPage}
+          />
         </div>
       )}
 

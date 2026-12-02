@@ -29,6 +29,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 function toBigInt(v: string | undefined): bigint {
   if (!v) return 0n;
@@ -50,6 +51,10 @@ export function ReturnsPage() {
   const [statusFilter, setStatusFilter] = useState<'' | ReturnStatus>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
 
   // Create Return Modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -89,7 +94,7 @@ export function ReturnsPage() {
     setLoading(true);
     setError('');
     try {
-      const params: Record<string, string | number> = { limit: 50 };
+      const params: Record<string, string | number> = { page, limit: pageSize };
       if (statusFilter) params.status = statusFilter;
       const [retRes, ordRes] = await Promise.allSettled([
         api.get('/returns', { params }),
@@ -102,6 +107,8 @@ export function ReturnsPage() {
         ? retRes.value.data
         : (retRes.value.data?.data ?? []);
       setReturns(list);
+      setTotal(Number(retRes.value.data?.pageInfo?.total ?? list.length));
+      setHasNext(Boolean(retRes.value.data?.pageInfo?.hasNext));
 
       if (ordRes.status === 'fulfilled') {
         const oList: OrderDTO[] = Array.isArray(ordRes.value.data)
@@ -114,7 +121,7 @@ export function ReturnsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canAccess, canCreate, statusFilter]);
+  }, [canAccess, canCreate, statusFilter, page, pageSize]);
 
   useEffect(() => {
     void loadData();
@@ -483,6 +490,22 @@ export function ReturnsPage() {
               </div>
             </div>
           ))}
+          <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              hasNext={hasNext}
+              unitLabel="phiếu đổi trả"
+              pageSizeOptions={[10, 20]}
+              className="border-t-0 bg-white"
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 

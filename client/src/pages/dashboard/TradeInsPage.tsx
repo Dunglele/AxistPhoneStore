@@ -36,6 +36,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { PaginationBar } from '../../components/store/PaginationBar';
 
 export function TradeInsPage() {
   const { user } = useOutletContext<DashboardOutletContext>();
@@ -50,6 +51,10 @@ export function TradeInsPage() {
   const [statusFilter, setStatusFilter] = useState<'' | TradeInStatus>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
 
   // Step 1: Create Inspection & Quote modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -98,7 +103,7 @@ export function TradeInsPage() {
     setLoading(true);
     setError('');
     try {
-      const params: Record<string, string | number> = { limit: 50 };
+      const params: Record<string, string | number> = { page, limit: pageSize };
       if (statusFilter) params.status = statusFilter;
       const [tiRes, skuRes] = await Promise.allSettled([
         api.get('/trade-ins', { params }),
@@ -109,6 +114,8 @@ export function TradeInsPage() {
         ? tiRes.value.data
         : (tiRes.value.data?.data ?? []);
       setRecords(list);
+      setTotal(Number(tiRes.value.data?.pageInfo?.total ?? list.length));
+      setHasNext(Boolean(tiRes.value.data?.pageInfo?.hasNext));
 
       if (skuRes.status === 'fulfilled') {
         const skuList: SkuProjectionDTO[] = Array.isArray(skuRes.value.data)
@@ -121,7 +128,7 @@ export function TradeInsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canAccess, statusFilter]);
+  }, [canAccess, statusFilter, page, pageSize]);
 
   useEffect(() => {
     void loadTradeIns();
@@ -590,6 +597,22 @@ export function TradeInsPage() {
               </div>
             );
           })}
+          <div className="overflow-hidden rounded-[22px] bg-white shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
+            <PaginationBar
+              page={page}
+              pageSize={pageSize}
+              total={total}
+              hasNext={hasNext}
+              unitLabel="phiếu thu cũ"
+              pageSizeOptions={[10, 20]}
+              className="border-t-0 bg-white"
+              onPageChange={setPage}
+              onPageSizeChange={(next) => {
+                setPageSize(next);
+                setPage(1);
+              }}
+            />
+          </div>
         </div>
       )}
 

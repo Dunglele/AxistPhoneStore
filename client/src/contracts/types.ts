@@ -637,6 +637,8 @@ export interface HeroCarouselConfigDTO {
   imageOpacity: number;
   scrimOpacity: number;
   autoplayMs: number;
+  heroTitle?: string;
+  heroSubtitle?: string;
   updatedAt?: string;
 }
 
