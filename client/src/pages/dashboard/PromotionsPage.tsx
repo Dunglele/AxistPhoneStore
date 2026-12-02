@@ -26,6 +26,8 @@ function toLocalDateTimeInput(iso?: string): string {
 export function PromotionsPage() {
   const { user } = useOutletContext<DashboardOutletContext>();
   const canManage = hasPermission(user, 'promotions:manage');
+  const canView =
+    canManage || hasPermission(user, 'pos:sell') || hasPermission(user, 'payments:capture');
 
   const [promotions, setPromotions] = useState<PromotionDTO[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +51,7 @@ export function PromotionsPage() {
   const [saving, setSaving] = useState(false);
 
   const loadPromotions = useCallback(async () => {
-    if (!canManage) return;
+    if (!canView) return;
     setLoading(true);
     setError('');
     try {
@@ -61,7 +63,7 @@ export function PromotionsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManage]);
+  }, [canView]);
 
   useEffect(() => {
     void loadPromotions();
@@ -177,12 +179,12 @@ export function PromotionsPage() {
     }
   };
 
-  if (!canManage) {
+  if (!canView) {
     return (
       <div className="px-4 lg:px-6">
         <PermissionDeniedState
-          title="Không có quyền quản lý Khuyến mãi"
-          description="Chỉ Quản lý hoặc Quản trị viên mới được tạo và điều chỉnh chương trình khuyến mãi."
+          title="Không có quyền xem Khuyến mãi"
+          description="Chỉ nhân viên bán hàng, thu ngân, quản lý hoặc quản trị viên mới được truy cập danh sách khuyến mãi."
           roleLabel={ROLE_LABELS[user.role] ?? user.role}
         />
       </div>
@@ -210,14 +212,16 @@ export function PromotionsPage() {
             <RefreshCw className="size-4" aria-hidden="true" />
             Làm mới
           </button>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="sk-btn sk-btn-primary min-h-[44px]"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Tạo khuyến mãi
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="sk-btn sk-btn-primary min-h-[44px]"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Tạo khuyến mãi
+            </button>
+          )}
         </div>
       </div>
 
@@ -235,9 +239,11 @@ export function PromotionsPage() {
           title="Chưa có chương trình khuyến mãi nào"
           description="Tạo mã giảm giá theo số tiền cố định hoặc phần trăm kèm giới hạn quota."
           action={
-            <button type="button" onClick={openCreateModal} className="sk-btn sk-btn-primary">
-              Tạo mã khuyến mãi đầu tiên
-            </button>
+            canManage ? (
+              <button type="button" onClick={openCreateModal} className="sk-btn sk-btn-primary">
+                Tạo mã khuyến mãi đầu tiên
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -303,23 +309,27 @@ export function PromotionsPage() {
                         />
                       </td>
                       <td className="px-5 py-3.5 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditModal(p)}
-                            className="sk-btn sk-btn-secondary py-1.5 px-3 text-xs"
-                          >
-                            <Edit2 className="size-3.5" aria-hidden="true" />
-                            Sửa
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void toggleActive(p)}
-                            className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs"
-                          >
-                            {p.active ? 'Tắt' : 'Bật'}
-                          </button>
-                        </div>
+                        {canManage ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(p)}
+                              className="sk-btn sk-btn-secondary py-1.5 px-3 text-xs"
+                            >
+                              <Edit2 className="size-3.5" aria-hidden="true" />
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void toggleActive(p)}
+                              className="sk-btn sk-btn-secondary-neutral py-1.5 px-3 text-xs"
+                            >
+                              {p.active ? 'Tắt' : 'Bật'}
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-[#6e6e73]">Chỉ xem (áp dụng tại POS)</span>
+                        )}
                       </td>
                     </tr>
                   );

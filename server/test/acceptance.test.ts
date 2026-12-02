@@ -2049,7 +2049,237 @@ describe('G9 Automated Acceptance Suite — Real MongoDB 8.0 Replica Set', () =>
   });
 
   // =========================================================================
-  // 12. Final Inventory Reconciliation Across All Operations
+  // 12. Post-Login User Self-Service (Profile, Addresses, Saved, IMEI, Password, Logout-All)
+  // =========================================================================
+  test('Post-Login User Hub: Profile, Address Book, Saved Wishlist, IMEI Ownership, Change Password & Logout-All', async () => {
+    // 1. Register a fresh user to test full self-service lifecycle safely
+    const regRes = await api<{ user: { _id: string; email: string }; token: string }>('/auth/signup', {
+      body: {
+        name: 'Khách Thành Viên',
+        email: 'member.hub@axist.vn',
+        password: 'OldPassword@2026',
+      },
+    });
+    assert.equal(regRes.status, 201);
+    const oldToken = regRes.body.token;
+
+    // 2. Profile & Address Book update
+    const patchProf = await api<{
+      data: {
+        user: { name: string };
+        customer: { phoneNormalized: string; addresses: Array<{ label: string; isDefault: boolean }> };
+      };
+    }>('/auth/profile', {
+      method: 'PATCH',
+      token: oldToken,
+      body: {
+        name: 'Khách Thành Viên Pro',
+        phone: '0909888777',
+        addresses: [
+          {
+            label: 'Nhà riêng',
+            recipient: 'Khách Thành Viên Pro',
+            phone: '0909888777',
+            address: '12 Nguyễn Trãi, Q.1, TP.HCM',
+            isDefault: true,
+          },
+          {
+            label: 'Công ty',
+            recipient: 'Khách Thành Viên Pro',
+            phone: '0909888777',
+            address: '99 Lê Duẩn, Q.1, TP.HCM',
+            isDefault: false,
+          },
+        ],
+      },
+    });
+    assert.equal(patchProf.status, 200);
+    assert.equal(patchProf.body.data.user.name, 'Khách Thành Viên Pro');
+    assert.equal(patchProf.body.data.customer.addresses.length, 2);
+    assert.equal(patchProf.body.data.customer.addresses[0].isDefault, true);
+
+    // 3. Saved / Wishlist products
+    const prodsRes = await api<{ data: Array<{ _id: string }> }>('/products?limit=2');
+    assert.equal(prodsRes.status, 200);
+    const sampleProdId = prodsRes.body.data[0]._id;
+
+    const saveRes = await api<{ data: { savedProductIds: string[] } }>(
+      `/auth/saved-products/${sampleProdId}`,
+      { method: 'POST', token: oldToken },
+    );
+    assert.equal(saveRes.status, 200);
+    assert.ok(saveRes.body.data.savedProductIds.includes(sampleProdId));
+
+    const listSaved = await api<{ data: Array<{ _id: string }> }>('/auth/saved-products', {
+      token: oldToken,
+    });
+    assert.equal(listSaved.status, 200);
+    assert.equal(listSaved.body.data.length, 1);
+    assert.equal(listSaved.body.data[0]._id, sampleProdId);
+
+    const unsaveRes = await api<{ data: { savedProductIds: string[] } }>(
+      `/auth/saved-products/${sampleProdId}`,
+      { method: 'DELETE', token: oldToken },
+    );
+    assert.equal(unsaveRes.status, 200);
+    assert.equal(unsaveRes.body.data.savedProductIds.length, 0);
+
+    // 4. IMEI warranty ownership isolation: new member cannot inspect seeded customer's sold IMEI (403)
+    const soldDev = await Device.findOne({ status: 'sold', imei: { $exists: true } }).lean();
+    assert.ok(soldDev?.imei);
+    const forbiddenLookup = await api(`/auth/imeis/lookup?imei=${soldDev.imei}`, {
+      token: oldToken,
+    });
+    assert.equal(forbiddenLookup.status, 403);
+
+    // Seeded customer (or manager) CAN inspect the sold device
+    const staffLookup = await api<{ data: { imei: string; orderCode?: string } }>(
+      `/auth/imeis/lookup?imei=${soldDev.imei}`,
+      { token: tokens.get('manager')!.token },
+    );
+    assert.equal(staffLookup.status, 200);
+    assert.equal(staffLookup.body.data.imei, soldDev.imei);
+
+    // 5. Change password increments sessionVersion and immediately revokes oldToken
+    const chPw = await api<{ user: { sessionVersion: number } }>('/auth/change-password', {
+      method: 'POST',
+      token: oldToken,
+      body: { currentPassword: 'OldPassword@2026', newPassword: 'NewPassword@2026' },
+    });
+    assert.equal(chPw.status, 200);
+    assert.equal(chPw.body.user.sessionVersion, 2);
+
+    const oldTokenCheck = await api('/auth/me', { token: oldToken });
+    assert.equal(oldTokenCheck.status, 401);
+
+    // Login with new password succeeds, then logout-all revokes that token too
+    const reLogin = await api<{ token: string }>('/auth/login', {
+      body: { email: 'member.hub@axist.vn', password: 'NewPassword@2026' },
+    });
+    assert.equal(reLogin.status, 200);
+    const freshToken = reLogin.body.token;
+
+    const logoutAllRes = await api('/auth/logout-all', { method: 'POST', token: freshToken });
+    assert.equal(logoutAllRes.status, 200);
+
+    const afterLogoutAll = await api('/auth/me', { token: freshToken });
+    assert.equal(afterLogoutAll.status, 401);
+  });
+
+  // =========================================================================
+  // 13. Role Completeness & Audit Logs RBAC Verification
+  // =========================================================================
+  test('Role Completeness & Audit Logs RBAC: admin/manager read audit logs, technician/cashier operational access without privilege escalation', async () => {
+    const adminToken = tokens.get('admin')!.token;
+    const managerToken = tokens.get('manager')!.token;
+    const salesToken = tokens.get('sales')!.token;
+    const warehouseToken = tokens.get('warehouse')!.token;
+    const techToken = tokens.get('technician')!.token;
+    const cashierToken = tokens.get('cashier')!.token;
+    const customerToken = tokens.get('customer')!.token;
+
+    // 1. Audit Logs: only admin & manager permitted
+    const adminAudit = await api<{ data: Array<{ action: string; actorName: string }>; pageInfo: { total: number } }>(
+      '/audit-logs?limit=10',
+      { token: adminToken },
+    );
+    assert.equal(adminAudit.status, 200);
+    assert.ok(adminAudit.body.pageInfo.total > 0, 'Audit logs should record prior test mutations');
+    assert.ok(adminAudit.body.data[0].actorName);
+
+    const mgrAudit = await api<{ data: unknown[] }>('/audit-logs?limit=5', { token: managerToken });
+    assert.equal(mgrAudit.status, 200);
+
+    for (const [roleName, tok] of [
+      ['sales', salesToken],
+      ['warehouse', warehouseToken],
+      ['technician', techToken],
+      ['cashier', cashierToken],
+      ['customer', customerToken],
+    ] as const) {
+      const denied = await api('/audit-logs', { token: tok });
+      assert.equal(denied.status, 403, `${roleName} must NOT read audit logs`);
+    }
+
+    // 2. Technician operational access: customers:read & returns list for inspection, NO customer write
+    const techCustomers = await api('/customers?limit=5', { token: techToken });
+    assert.equal(techCustomers.status, 200);
+    const techReturns = await api('/returns?limit=5', { token: techToken });
+    assert.equal(techReturns.status, 200);
+    const techCreateCust = await api('/customers', {
+      token: techToken,
+      body: { fullName: 'Blocked Tech Customer', phone: '0911222333' },
+    });
+    assert.equal(techCreateCust.status, 403);
+
+    // 3. Cashier operational access: customers:read & shipments list for COD settlement, NO shipment create & NO cost
+    const cashierCustomers = await api('/customers?limit=5', { token: cashierToken });
+    assert.equal(cashierCustomers.status, 200);
+    const cashierShipments = await api('/shipments?limit=5', { token: cashierToken });
+    assert.equal(cashierShipments.status, 200);
+    const cashierCreateShip = await api('/shipments', {
+      token: cashierToken,
+      body: { orderId: '000000000000000000000000', carrier: 'GHN', trackingCode: 'BLK-1', imeis: [] },
+    });
+    assert.equal(cashierCreateShip.status, 403);
+    const cashierReport = await api<{ data: { grossProfit?: string; totalCost?: string } }>(
+      '/reports/summary',
+      { token: cashierToken },
+    );
+    assert.equal(cashierReport.status, 200);
+    assert.equal(cashierReport.body.data.grossProfit, undefined, 'Cashier must NOT see grossProfit');
+    assert.equal(cashierReport.body.data.totalCost, undefined, 'Cashier must NOT see totalCost');
+
+    // 4. Storefront Hero Carousel & Opacity live CMS config (public GET, admin/manager PATCH, 403 others)
+    const publicHeroBefore = await api<{ data: { mode: string; imageOpacity: number; scrimOpacity: number } }>(
+      '/storefront/hero',
+    );
+    assert.equal(publicHeroBefore.status, 200);
+    assert.equal(publicHeroBefore.body.data.mode, 'random');
+
+    const salesHeroDeny = await api('/storefront/hero', {
+      method: 'PATCH',
+      token: salesToken,
+      body: { mode: 'random', images: [], imageOpacity: 0.5, scrimOpacity: 0.5, autoplayMs: 5000 },
+    });
+    assert.equal(salesHeroDeny.status, 403);
+
+    const invalidHero = await api('/storefront/hero', {
+      method: 'PATCH',
+      token: adminToken,
+      body: { mode: 'custom', images: [], imageOpacity: 0.5, scrimOpacity: 0.5, autoplayMs: 5000 },
+    });
+    assert.equal(invalidHero.status, 422);
+
+    const updatedHero = await api<{
+      data: { mode: string; images: string[]; imageOpacity: number; scrimOpacity: number; autoplayMs: number };
+    }>('/storefront/hero', {
+      method: 'PATCH',
+      token: managerToken,
+      body: {
+        mode: 'custom',
+        images: ['https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1800&q=80'],
+        imageOpacity: 0.52,
+        scrimOpacity: 0.6,
+        autoplayMs: 6500,
+      },
+    });
+    assert.equal(updatedHero.status, 200);
+    assert.equal(updatedHero.body.data.mode, 'custom');
+    assert.equal(updatedHero.body.data.imageOpacity, 0.52);
+    assert.equal(updatedHero.body.data.scrimOpacity, 0.6);
+
+    const publicHeroAfter = await api<{ data: { mode: string; images: string[]; imageOpacity: number } }>(
+      '/storefront/hero',
+    );
+    assert.equal(publicHeroAfter.status, 200);
+    assert.equal(publicHeroAfter.body.data.mode, 'custom');
+    assert.equal(publicHeroAfter.body.data.images.length, 1);
+    assert.equal(publicHeroAfter.body.data.imageOpacity, 0.52);
+  });
+
+  // =========================================================================
+  // 14. Final Inventory Reconciliation Across All Operations
   // =========================================================================
   test('Final Inventory Reconciliation: GET /api/inventory/reconcile returns ok === true with zero discrepancies', async () => {
     await assertInventoryReconciled('final-suite-check');

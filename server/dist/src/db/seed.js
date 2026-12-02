@@ -403,7 +403,10 @@ export async function seedDatabase(db) {
                     price: toDecimal128('34990000'),
                     originalPrice: toDecimal128('35990000'),
                     warrantyMonths: 12,
-                    images: ['/images/iphone-16-pro-max-natural.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg',
+                        'https://images.unsplash.com/photo-1726587912121-ea21fcc57ff8?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
                 {
@@ -417,7 +420,10 @@ export async function seedDatabase(db) {
                     price: toDecimal128('34990000'),
                     originalPrice: toDecimal128('35990000'),
                     warrantyMonths: 12,
-                    images: ['/images/iphone-16-pro-max-black.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro.jpg',
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg',
+                    ],
                     active: true,
                 },
                 {
@@ -431,7 +437,10 @@ export async function seedDatabase(db) {
                     price: toDecimal128('40990000'),
                     originalPrice: toDecimal128('41990000'),
                     warrantyMonths: 12,
-                    images: ['/images/iphone-16-pro-max-desert.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1726587912121-ea21fcc57ff8?auto=format&fit=crop&w=900&q=80',
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg',
+                    ],
                     active: true,
                 },
             ],
@@ -469,7 +478,10 @@ export async function seedDatabase(db) {
                     price: toDecimal128('33990000'),
                     originalPrice: toDecimal128('34990000'),
                     warrantyMonths: 12,
-                    images: ['/images/s25-ultra-black.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-ultra-sm-s938.jpg',
+                        'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
                 {
@@ -482,7 +494,10 @@ export async function seedDatabase(db) {
                     conditionGrade: 'new',
                     price: toDecimal128('37490000'),
                     warrantyMonths: 12,
-                    images: ['/images/s25-ultra-gray.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s24-ultra-5g-sm-s928-stylus.jpg',
+                        'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s25-ultra-sm-s938.jpg',
+                    ],
                     active: true,
                 },
             ],
@@ -518,7 +533,10 @@ export async function seedDatabase(db) {
                     conditionGrade: 'new',
                     price: toDecimal128('31990000'),
                     warrantyMonths: 18,
-                    images: ['/images/xiaomi-15-ultra-black.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=900&q=80',
+                        'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
                 {
@@ -531,7 +549,10 @@ export async function seedDatabase(db) {
                     conditionGrade: 'new',
                     price: toDecimal128('31990000'),
                     warrantyMonths: 18,
-                    images: ['/images/xiaomi-15-ultra-white.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=900&q=80',
+                        'https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
             ],
@@ -567,7 +588,10 @@ export async function seedDatabase(db) {
                     price: toDecimal128('21990000'),
                     originalPrice: toDecimal128('28990000'),
                     warrantyMonths: 6,
-                    images: ['/images/iphone-15-pro-natural.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro.jpg',
+                        'https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
                 {
@@ -581,7 +605,10 @@ export async function seedDatabase(db) {
                     price: toDecimal128('20990000'),
                     originalPrice: toDecimal128('28990000'),
                     warrantyMonths: 6,
-                    images: ['/images/iphone-15-pro-blue.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro-max.jpg',
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro.jpg',
+                    ],
                     active: true,
                 },
             ],
@@ -614,7 +641,10 @@ export async function seedDatabase(db) {
                     conditionGrade: 'new',
                     price: toDecimal128('11990000'),
                     warrantyMonths: 12,
-                    images: ['/images/aw10-black.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=900&q=80',
+                        'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
                 {
@@ -625,7 +655,10 @@ export async function seedDatabase(db) {
                     conditionGrade: 'new',
                     price: toDecimal128('13990000'),
                     warrantyMonths: 12,
-                    images: ['/images/aw10-silver.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=900&q=80',
+                        'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
             ],
@@ -659,7 +692,10 @@ export async function seedDatabase(db) {
                     conditionGrade: 'new',
                     price: toDecimal128('21490000'),
                     warrantyMonths: 12,
-                    images: ['/images/ipad-air-m3-blue.png'],
+                    images: [
+                        'https://fdn2.gsmarena.com/vv/bigpic/apple-ipad-air-11-2025.jpg',
+                        'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
             ],
@@ -690,7 +726,10 @@ export async function seedDatabase(db) {
                     colorHex: '#1D1D1F',
                     price: toDecimal128('1190000'),
                     warrantyMonths: 18,
-                    images: ['/images/anker-gan-65w-black.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=900&q=80',
+                        'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
                 {
@@ -700,7 +739,10 @@ export async function seedDatabase(db) {
                     colorHex: '#F5F5F7',
                     price: toDecimal128('1190000'),
                     warrantyMonths: 18,
-                    images: ['/images/anker-gan-65w-white.png'],
+                    images: [
+                        'https://images.unsplash.com/photo-1615526675159-e248c3021d3f?auto=format&fit=crop&w=900&q=80',
+                        'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=900&q=80',
+                    ],
                     active: true,
                 },
             ],
@@ -731,6 +773,18 @@ export async function seedDatabase(db) {
                 schemaVersion: 1,
             });
             doc = created.toObject();
+        }
+        else {
+            // Upgrade any legacy local /images/* placeholders to verified online product photo URLs
+            const needsImageRefresh = (doc.variants ?? []).some((v) => (v.images ?? []).some((img) => typeof img === 'string' && img.startsWith('/images/')));
+            if (needsImageRefresh) {
+                const imageMap = new Map(p.variants.map((v) => [v.sku, v.images]));
+                const nextVariants = (doc.variants ?? []).map((v) => {
+                    const freshImages = imageMap.get(v.sku);
+                    return freshImages ? { ...v, images: freshImages } : v;
+                });
+                await Product.updateOne({ _id: doc._id }, { $set: { variants: nextVariants } });
+            }
         }
         productIdBySlug.set(p.slug, doc._id);
         for (const v of p.variants) {

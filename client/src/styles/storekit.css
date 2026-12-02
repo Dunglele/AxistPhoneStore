@@ -186,6 +186,127 @@ button:focus:not(:focus-visible) {
   background: var(--sk-surface-secondary);
 }
 
+/* GlobalNav Mega Flyout Dropdown & Curtain (GPU-composited, zero-jank) */
+.sk-globalnav-trigger {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.sk-globalnav-trigger.is-active {
+  color: #000000;
+  font-weight: 600;
+}
+
+.sk-globalnav-flyout {
+  position: fixed;
+  top: 44px;
+  left: 0;
+  right: 0;
+  z-index: 9998;
+  background: #fafafc;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.1);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -10px, 0);
+  transition:
+    opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 200ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 0s linear 200ms;
+  will-change: transform, opacity;
+  contain: layout style;
+}
+
+.sk-globalnav-flyout.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    transform 200ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 0s linear 0s;
+}
+
+.sk-globalnav-flyout-inner {
+  max-width: var(--store-container-max);
+  margin: 0 auto;
+  padding: 32px 22px 44px;
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(160px, 1fr));
+  gap: 36px;
+}
+
+.sk-globalnav-flyout-eyebrow {
+  font-family: var(--font-text);
+  font-size: 12px;
+  line-height: 1.3334;
+  font-weight: 400;
+  color: var(--sk-text-secondary);
+  margin: 0 0 12px;
+}
+
+.sk-globalnav-flyout-primary {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: 0.007em;
+  color: var(--sk-text-primary);
+  text-decoration: none;
+  padding: 5px 0;
+  transition: color 120ms linear;
+}
+
+.sk-globalnav-flyout-primary:hover {
+  color: var(--sk-blue);
+}
+
+.sk-globalnav-flyout-link {
+  display: block;
+  font-family: var(--font-text);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--sk-text-secondary-alt);
+  text-decoration: none;
+  padding: 5px 0;
+  transition: color 120ms linear;
+}
+
+.sk-globalnav-flyout-link:hover {
+  color: #000000;
+}
+
+.sk-globalnav-curtain {
+  position: fixed;
+  inset: 0;
+  top: 44px;
+  z-index: 9997;
+  background: rgba(29, 29, 31, 0.24);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateZ(0);
+  transition:
+    opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 0s linear 180ms;
+  will-change: opacity;
+  contain: strict;
+}
+
+.sk-globalnav-curtain.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 180ms cubic-bezier(0.25, 0.1, 0.25, 1),
+    visibility 0s linear 0s;
+}
+
 .sk-globalnav-inner {
   max-width: var(--store-container-max);
   margin: 0 auto;
@@ -285,19 +406,123 @@ button:focus:not(:focus-visible) {
 }
 
 /* ==========================================================================
-   FLUID GUTTER CONTAINER & HERO
+   FLUID GUTTER CONTAINER & HERO WITH BACKGROUND CAROUSEL
    ========================================================================== */
 .sk-gutter-box {
   margin-inline: var(--store-gutter);
 }
 
+.sk-store-hero-wrap {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sk-hero-carousel-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.sk-hero-carousel-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.04);
+  transition: opacity 900ms cubic-bezier(0.4, 0, 0.2, 1), transform 5500ms ease-out;
+  will-change: opacity, transform;
+}
+
+.sk-hero-carousel-slide.is-active {
+  opacity: var(--hero-image-opacity, 0.34);
+  transform: scale(1);
+}
+
+.sk-hero-carousel-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(245, 245, 247, var(--hero-scrim-edge, 0.84)) 0%,
+      rgba(245, 245, 247, var(--hero-scrim-center, 0.56)) 48%,
+      rgba(245, 245, 247, var(--hero-scrim-edge, 0.84)) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(245, 245, 247, var(--hero-scrim-top, 0.45)) 0%,
+      rgba(245, 245, 247, var(--hero-scrim-mid, 0.72)) 65%,
+      var(--sk-page-bg) 100%
+    );
+}
+
 .sk-store-hero {
+  position: relative;
+  z-index: 2;
   margin-inline: var(--store-gutter);
-  padding: 80px 0 64px;
+  padding: 84px 0 68px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 32px;
+}
+
+.sk-store-hero-controls {
+  position: relative;
+  z-index: 3;
+  margin-inline: var(--store-gutter);
+  padding-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sk-hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(29, 29, 31, 0.24);
+  cursor: pointer;
+  transition: width 220ms var(--ease-card), background-color 220ms linear;
+}
+
+.sk-hero-dot.is-active {
+  width: 24px;
+  background: var(--sk-text-primary);
+}
+
+.sk-hero-ctrl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(29, 29, 31, 0.14);
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--sk-text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  gap: 4px;
+  cursor: pointer;
+  transition: background-color 150ms linear;
+}
+
+.sk-hero-ctrl-btn:hover {
+  background: #ffffff;
 }
 
 .sk-store-hero-right {
@@ -306,6 +531,17 @@ button:focus:not(:focus-visible) {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-hero-carousel-slide {
+    transition: none;
+    transform: none;
+  }
+  .sk-globalnav-flyout,
+  .sk-globalnav-curtain {
+    transition: none;
+  }
 }
 
 /* ==========================================================================
@@ -589,9 +825,14 @@ button:focus:not(:focus-visible) {
 .sk-ccard-media img {
   width: 100%;
   height: 100%;
-  max-height: 270px;
+  max-height: 264px;
   object-fit: contain;
+  border-radius: 18px;
   display: block;
+}
+
+.sk-ccard.is-dark .sk-ccard-media img {
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .sk-ccard-indicator {

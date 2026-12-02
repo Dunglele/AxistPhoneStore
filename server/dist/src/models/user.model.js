@@ -12,6 +12,10 @@ const userSchema = new mongoose.Schema({
     },
     canViewCost: { type: Boolean, default: false, required: true },
     customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
+    savedProductIds: {
+        type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+        default: [],
+    },
     active: { type: Boolean, default: true, required: true },
     sessionVersion: { type: Number, default: 1, min: 1, required: true },
 }, { collection: 'users', timestamps: true });

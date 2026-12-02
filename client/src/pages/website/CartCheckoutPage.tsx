@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -7,6 +7,7 @@ import {
   Clock,
   CreditCard,
   Lock,
+  MapPin,
   Minus,
   Plus,
   ShoppingBag,
@@ -17,14 +18,17 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, parseApiError, withIdempotency } from '../../api/client';
-import type { OrderDTO } from '../../contracts/types';
+import type { AccountProfileDTO, CustomerAddressDTO, OrderDTO } from '../../contracts/types';
 import { formatDateTimeVN, formatVnd, generateIdempotencyKey } from '../../contracts/format';
 import { useCart } from '../../features/cart/CartContext';
+import { useAuth } from '../../features/auth/AuthContext';
 import { ConfirmActionModal, EmptyState } from '../../components/store/FeedbackStates';
 
 export function CartCheckoutPage() {
   const navigate = useNavigate();
   const { items, removeItem, updateQuantity, clearCart, itemCount, subtotal } = useCart();
+  const { isAuthenticated } = useAuth();
+  const [savedAddresses, setSavedAddresses] = useState<CustomerAddressDTO[]>([]);
 
   // Shipping & Checkout Form
   const [recipient, setRecipient] = useState('');
@@ -44,6 +48,48 @@ export function CartCheckoutPage() {
   const [requiresLogin, setRequiresLogin] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  // Auto-fill shipping info from user's saved address book when logged in
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSavedAddresses([]);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get('/auth/profile')
+      .then(({ data }) => {
+        if (cancelled) return;
+        const prof: AccountProfileDTO | undefined = data?.data;
+        const list = prof?.customer?.addresses ?? [];
+        setSavedAddresses(list);
+        const def = list.find((a) => a.isDefault) ?? list[0];
+        if (def) {
+          setRecipient((prev) => prev || def.recipient);
+          setPhone((prev) => prev || def.phone);
+          setAddress((prev) => prev || def.address);
+        } else if (prof?.user) {
+          setRecipient((prev) => prev || prof.user.name);
+          if (prof.customer?.phoneNormalized) {
+            setPhone((prev) => prev || prof.customer!.phoneNormalized!);
+          }
+        }
+      })
+      .catch(() => {
+        // Silent — user can still enter shipping info manually
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
+  const applySavedAddress = (addr: CustomerAddressDTO) => {
+    setRecipient(addr.recipient);
+    setPhone(addr.phone);
+    setAddress(addr.address);
+    resetIntent();
+    toast.success(`Đã áp dụng địa chỉ "${addr.label}".`);
+  };
 
   const resetIntent = () => {
     setIdemKey(generateIdempotencyKey('online_order'));
@@ -284,6 +330,35 @@ export function CartCheckoutPage() {
           <section aria-label="Thông tin giao hàng và thanh toán" className="lg:col-span-5">
             <div className="rounded-[28px] bg-white p-6 shadow-[2px_4px_12px_rgba(0,0,0,0.08)] space-y-5">
               <h2 className="text-lg font-semibold text-[#1d1d1f]">Thông tin nhận hàng</h2>
+
+              {savedAddresses.length > 0 && (
+                <div className="rounded-2xl bg-[#f5f5f7] p-3 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#1d1d1f]">
+                      <MapPin className="size-3.5 text-[#0071e3]" aria-hidden="true" />
+                      Chọn nhanh từ Sổ địa chỉ
+                    </span>
+                    <Link
+                      to="/account?tab=profile"
+                      className="text-[#0066cc] no-underline hover:underline"
+                    >
+                      Quản lý
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {savedAddresses.map((addr, idx) => (
+                      <button
+                        key={`${addr.label}-${idx}`}
+                        type="button"
+                        onClick={() => applySavedAddress(addr)}
+                        className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#1d1d1f] border border-[#d2d2d7] hover:border-[#0071e3] hover:text-[#0071e3] cursor-pointer"
+                      >
+                        {addr.label} {addr.isDefault ? '(Mặc định)' : ''}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {submitError && (
                 <div

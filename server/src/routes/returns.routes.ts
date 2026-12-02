@@ -22,7 +22,7 @@ function parsePositiveInt(val: unknown, fallback: number): number {
 router.get(
   '/',
   requireToken,
-  requirePermission(['returns:create', 'returns:approve', 'orders:read']),
+  requirePermission(['returns:create', 'returns:approve', 'orders:read', 'warranties:manage']),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const result = await listReturns({
@@ -44,7 +44,7 @@ router.get(
 router.get(
   '/:id',
   requireToken,
-  requirePermission(['returns:create', 'returns:approve', 'orders:read']),
+  requirePermission(['returns:create', 'returns:approve', 'orders:read', 'warranties:manage']),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await getReturnById(String(req.params.id));

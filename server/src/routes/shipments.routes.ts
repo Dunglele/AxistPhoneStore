@@ -141,13 +141,13 @@ export const shipmentsSubRouter = Router();
 shipmentsSubRouter.get(
   '/',
   requireToken,
-  requirePermission(['shipments:manage', 'orders:read']),
+  requirePermission(['shipments:manage', 'orders:read', 'payments:capture']),
   handleListShipments,
 );
 shipmentsSubRouter.get(
   '/:id',
   requireToken,
-  requirePermission(['shipments:manage', 'orders:read']),
+  requirePermission(['shipments:manage', 'orders:read', 'payments:capture']),
   handleGetShipment,
 );
 shipmentsSubRouter.post(

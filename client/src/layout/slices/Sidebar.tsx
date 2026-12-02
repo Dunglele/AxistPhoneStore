@@ -7,7 +7,9 @@ import {
   ClipboardCheck,
   Clock,
   FileSpreadsheet,
+  FileText,
   FolderTree,
+  Image as ImageIcon,
   LayoutDashboard,
   LogOut,
   Package,
@@ -63,7 +65,8 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: 'Danh mục động', url: '/dashboard/categories', icon: FolderTree, anyOf: ['categories:read', 'categories:write'] },
       { title: 'Sản phẩm & SKU', url: '/dashboard/products', icon: Package, anyOf: ['products:write', 'categories:read'] },
-      { title: 'Khuyến mãi', url: '/dashboard/promotions', icon: Tag, anyOf: ['promotions:manage'] },
+      { title: 'Khuyến mãi', url: '/dashboard/promotions', icon: Tag, anyOf: ['promotions:manage', 'pos:sell', 'payments:capture'] },
+      { title: 'Giao diện & Hero', url: '/dashboard/storefront', icon: ImageIcon, anyOf: ['products:write', 'categories:write', 'users:manage'] },
     ],
   },
   {
@@ -72,7 +75,7 @@ const NAV_GROUPS: NavGroup[] = [
       { title: 'Tồn kho & IMEI', url: '/dashboard/inventory', icon: Boxes, anyOf: ['inventory:read', 'inventory:write'] },
       { title: 'Nhà cung cấp', url: '/dashboard/suppliers', icon: Building2, anyOf: ['purchasing:create', 'purchasing:approve'] },
       { title: 'Đơn mua hàng', url: '/dashboard/purchases', icon: FileSpreadsheet, anyOf: ['purchasing:create', 'purchasing:approve'] },
-      { title: 'Nhập kho IMEI', url: '/dashboard/receipts', icon: ScanBarcode, anyOf: ['receipts:post', 'inventory:write'] },
+      { title: 'Nhập kho IMEI', url: '/dashboard/receipts', icon: ScanBarcode, anyOf: ['receipts:post', 'inventory:write', 'purchasing:approve'] },
       { title: 'Kiểm kê kho', url: '/dashboard/stock-counts', icon: ClipboardCheck, anyOf: ['stockcounts:create', 'stockcounts:approve'] },
     ],
   },
@@ -82,16 +85,16 @@ const NAV_GROUPS: NavGroup[] = [
       { title: 'Bán hàng POS', url: '/dashboard/pos', icon: ShoppingCart, anyOf: ['pos:sell'] },
       { title: 'Đơn hàng', url: '/dashboard/orders', icon: Receipt, anyOf: ['orders:read', 'payments:capture'] },
       { title: 'Khách hàng', url: '/dashboard/customers', icon: UserCheck, anyOf: ['customers:read', 'customers:write'] },
-      { title: 'Vận chuyển & COD', url: '/dashboard/shipments', icon: Truck, anyOf: ['shipments:manage'] },
+      { title: 'Vận chuyển & COD', url: '/dashboard/shipments', icon: Truck, anyOf: ['shipments:manage', 'payments:capture'] },
       { title: 'Chốt ca', url: '/dashboard/shifts', icon: Clock, anyOf: ['shifts:manage', 'shifts:approve'] },
     ],
   },
   {
     label: 'Hậu mãi & Thu cũ',
     items: [
-      { title: 'Bảo hành', url: '/dashboard/warranties', icon: ShieldCheck, anyOf: ['warranties:manage'] },
+      { title: 'Bảo hành', url: '/dashboard/warranties', icon: ShieldCheck, anyOf: ['warranties:manage', 'orders:read'] },
       { title: 'Thu cũ đổi mới', url: '/dashboard/trade-ins', icon: RefreshCw, anyOf: ['tradeins:inspect', 'tradeins:approve', 'tradeins:purchase'] },
-      { title: 'Đổi trả & Hoàn tiền', url: '/dashboard/returns', icon: RotateCcw, anyOf: ['returns:create', 'returns:approve', 'payments:refund'] },
+      { title: 'Đổi trả & Hoàn tiền', url: '/dashboard/returns', icon: RotateCcw, anyOf: ['returns:create', 'returns:approve', 'payments:refund', 'warranties:manage'] },
     ],
   },
   {
@@ -99,6 +102,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { title: 'Báo cáo', url: '/dashboard/reports', icon: BarChart3, anyOf: ['reports:read'] },
       { title: 'Người dùng & RBAC', url: '/dashboard/users', icon: Users, anyOf: ['users:manage'] },
+      { title: 'Nhật ký kiểm toán', url: '/dashboard/audit-logs', icon: FileText, anyOf: ['users:manage', 'reports:cost'] },
       { title: 'Cài đặt tài khoản', url: '/dashboard/settings', icon: Settings, anyOf: ['dashboard:view'] },
     ],
   },

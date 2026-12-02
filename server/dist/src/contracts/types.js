@@ -93,6 +93,7 @@ export const ROLE_PERMISSIONS = {
         'dashboard:view',
         'categories:read',
         'inventory:read',
+        'customers:read',
         'warranties:manage',
         'tradeins:inspect',
         'returns:create',
@@ -100,6 +101,7 @@ export const ROLE_PERMISSIONS = {
     cashier: [
         'dashboard:view',
         'orders:read',
+        'customers:read',
         'payments:capture',
         'payments:refund',
         'shifts:manage',

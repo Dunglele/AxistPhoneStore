@@ -4,19 +4,21 @@ import { AlertCircle, ArrowLeft, Smartphone } from 'lucide-react';
 import { api, parseApiError } from '../../api/client';
 import type { UserDTO } from '../../contracts/types';
 import { hasPermission } from '../../contracts/permissions';
+import { useAuth } from '../../features/auth/AuthContext';
 
 const DEMO_ACCOUNTS = [
-  { role: 'Quản trị viên', email: 'admin@axist.vn', password: 'Password123!' },
-  { role: 'Quản lý', email: 'manager@axist.vn', password: 'Password123!' },
-  { role: 'Bán hàng', email: 'sales@axist.vn', password: 'Password123!' },
-  { role: 'Nhân viên kho', email: 'warehouse@axist.vn', password: 'Password123!' },
-  { role: 'Kỹ thuật viên', email: 'tech@axist.vn', password: 'Password123!' },
-  { role: 'Thu ngân', email: 'cashier@axist.vn', password: 'Password123!' },
-  { role: 'Khách hàng', email: 'customer@axist.vn', password: 'Password123!' },
+  { role: 'Quản trị viên (Admin)', email: 'admin@axist.vn', password: 'Axist@2026' },
+  { role: 'Quản lý (Manager)', email: 'manager@axist.vn', password: 'Axist@2026' },
+  { role: 'Bán hàng (Sales)', email: 'sales@axist.vn', password: 'Axist@2026' },
+  { role: 'Nhân viên kho (Warehouse)', email: 'warehouse@axist.vn', password: 'Axist@2026' },
+  { role: 'Kỹ thuật viên (Technician)', email: 'tech@axist.vn', password: 'Axist@2026' },
+  { role: 'Thu ngân (Cashier)', email: 'cashier@axist.vn', password: 'Axist@2026' },
+  { role: 'Khách hàng (Customer)', email: 'customer@axist.vn', password: 'Axist@2026' },
 ];
 
 export function Account({ mode }: { mode: 'login' | 'signup' }) {
   const navigate = useNavigate();
+  const { setUserFromAuth } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -58,11 +60,14 @@ export function Account({ mode }: { mode: 'login' | 'signup' }) {
           ? { name: name.trim(), email: email.trim(), password }
           : { email: email.trim(), password };
       const { data } = await api.post(`/auth/${mode}`, payload);
-      const user: Partial<UserDTO> | undefined = data?.user ?? data?.data;
-      if (user && hasPermission(user as UserDTO, 'dashboard:view')) {
+      const user: UserDTO | undefined = data?.user ?? data?.data;
+      if (user) {
+        setUserFromAuth(user);
+      }
+      if (user && hasPermission(user, 'dashboard:view')) {
         navigate('/dashboard', { replace: true });
       } else if (user) {
-        navigate('/account/orders', { replace: true });
+        navigate('/account', { replace: true });
       } else {
         navigate('/dashboard', { replace: true });
       }
@@ -255,7 +260,7 @@ export function Account({ mode }: { mode: 'login' | 'signup' }) {
             </h2>
             <p className="mt-1 text-xs text-[#6e6e73]">
               Nhấn chọn một vai trò để điền nhanh thông tin đăng nhập (mật khẩu:{' '}
-              <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[#1d1d1f]">Password123!</code>).
+              <code className="rounded bg-[#f5f5f7] px-1.5 py-0.5 text-[#1d1d1f]">Axist@2026</code>).
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">

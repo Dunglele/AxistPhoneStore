@@ -9,6 +9,7 @@ export interface UserDTO {
   roles: UserRole[];
   canViewCost: boolean;
   customerId?: string;
+  savedProductIds: string[];
   active: boolean;
   sessionVersion: number;
   createdAt?: string;
@@ -22,6 +23,7 @@ interface RawUserLike {
   roles?: UserRole[];
   canViewCost?: boolean;
   customerId?: unknown;
+  savedProductIds?: unknown[];
   active?: boolean;
   sessionVersion?: number;
   createdAt?: Date;
@@ -30,6 +32,9 @@ interface RawUserLike {
 export function toUserDTO(doc: RawUserLike): UserDTO {
   const roles: UserRole[] =
     Array.isArray(doc.roles) && doc.roles.length > 0 ? [...doc.roles] : [doc.role];
+  const savedProductIds = Array.isArray(doc.savedProductIds)
+    ? doc.savedProductIds.map((id) => String(id))
+    : [];
   return {
     _id: String(doc._id),
     name: doc.name,
@@ -38,6 +43,7 @@ export function toUserDTO(doc: RawUserLike): UserDTO {
     roles,
     canViewCost: Boolean(doc.canViewCost),
     customerId: doc.customerId ? String(doc.customerId) : undefined,
+    savedProductIds,
     active: doc.active !== false,
     sessionVersion: typeof doc.sessionVersion === 'number' ? doc.sessionVersion : 1,
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : undefined,
@@ -45,7 +51,7 @@ export function toUserDTO(doc: RawUserLike): UserDTO {
 }
 
 const SAFE_USER_PROJECTION =
-  '_id name email role roles canViewCost customerId active sessionVersion createdAt';
+  '_id name email role roles canViewCost customerId savedProductIds active sessionVersion createdAt';
 
 export async function getUsers(limit = 50): Promise<UserDTO[]> {
   const docs = await User.find()

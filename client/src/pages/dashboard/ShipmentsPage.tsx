@@ -42,6 +42,7 @@ export function ShipmentsPage() {
   const { user } = useOutletContext<DashboardOutletContext>();
   const canManage = hasPermission(user, 'shipments:manage');
   const canCapture = hasPermission(user, 'payments:capture') || canManage;
+  const canView = canManage || canCapture;
 
   const [shipments, setShipments] = useState<ShipmentDTO[]>([]);
   const [eligibleOrders, setEligibleOrders] = useState<OrderDTO[]>([]);
@@ -74,7 +75,7 @@ export function ShipmentsPage() {
   const [settling, setSettling] = useState(false);
 
   const loadData = useCallback(async () => {
-    if (!canManage) return;
+    if (!canView) return;
     setLoading(true);
     setError('');
     try {
@@ -82,8 +83,8 @@ export function ShipmentsPage() {
       if (statusFilter) params.status = statusFilter;
       const [shipRes, paidRes, codRes] = await Promise.allSettled([
         api.get('/shipments', { params }),
-        api.get('/orders', { params: { status: 'paid', limit: 50 } }),
-        api.get('/orders', { params: { status: 'confirmed_cod', limit: 50 } }),
+        canManage ? api.get('/orders', { params: { status: 'paid', limit: 50 } }) : Promise.resolve({ data: { data: [] } }),
+        canManage ? api.get('/orders', { params: { status: 'confirmed_cod', limit: 50 } }) : Promise.resolve({ data: { data: [] } }),
       ]);
       if (shipRes.status === 'rejected') throw shipRes.reason;
       const list: ShipmentDTO[] = Array.isArray(shipRes.value.data)
@@ -106,7 +107,7 @@ export function ShipmentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManage, statusFilter]);
+  }, [canView, canManage, statusFilter]);
 
   useEffect(() => {
     void loadData();
@@ -245,7 +246,7 @@ export function ShipmentsPage() {
     }
   };
 
-  if (!canManage) {
+  if (!canView) {
     return (
       <div className="px-4 lg:px-6">
         <PermissionDeniedState
@@ -277,14 +278,16 @@ export function ShipmentsPage() {
             <RefreshCw className="size-4" aria-hidden="true" />
             Làm mới
           </button>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="sk-btn sk-btn-primary min-h-[44px]"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Xuất kho & Tạo vận đơn
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="sk-btn sk-btn-primary min-h-[44px]"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Xuất kho & Tạo vận đơn
+            </button>
+          )}
         </div>
       </div>
 
@@ -331,9 +334,11 @@ export function ShipmentsPage() {
           title="Chưa có vận đơn nào"
           description="Chọn đơn hàng đã thanh toán hoặc xác nhận COD để quét IMEI xuất kho."
           action={
-            <button type="button" onClick={() => setCreateOpen(true)} className="sk-btn sk-btn-primary">
-              Tạo vận đơn đầu tiên
-            </button>
+            canManage ? (
+              <button type="button" onClick={() => setCreateOpen(true)} className="sk-btn sk-btn-primary">
+                Tạo vận đơn đầu tiên
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -403,7 +408,7 @@ export function ShipmentsPage() {
                       </td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
-                          {sh.status !== 'returned' && (
+                          {canManage && sh.status !== 'returned' && (
                             <button
                               type="button"
                               onClick={() => {
@@ -436,6 +441,11 @@ export function ShipmentsPage() {
                               <Banknote className="size-3.5" aria-hidden="true" />
                               Đối soát COD
                             </button>
+                          )}
+                          {!canManage && !canSettleCodNow && (
+                            <span className="text-xs text-[#6e6e73]">
+                              {sh.codSettled ? 'Đã đối soát' : hasCod ? 'Chờ giao hàng' : 'Chỉ xem'}
+                            </span>
                           )}
                         </div>
                       </td>

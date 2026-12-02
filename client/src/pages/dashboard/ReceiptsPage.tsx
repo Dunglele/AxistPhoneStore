@@ -77,10 +77,11 @@ export function ReceiptsPage() {
   const [searchParams] = useSearchParams();
   const initialPoParam = searchParams.get('poId') ?? '';
 
-  const canAccess =
+  const canPost =
     hasPermission(user, 'receipts:post') || hasPermission(user, 'inventory:write');
+  const canAccess = canPost || hasPermission(user, 'purchasing:approve');
 
-  const [activeTab, setActiveTab] = useState<'create' | 'history'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'history'>(canPost ? 'create' : 'history');
   const [receipts, setReceipts] = useState<GoodsReceiptDTO[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderDTO[]>([]);
   const [locations, setLocations] = useState<LocationItem[]>([]);
@@ -385,27 +386,29 @@ export function ReceiptsPage() {
 
       {/* Tabs */}
       <div role="tablist" className="inline-flex rounded-full bg-[#e8e8ed] p-1">
+        {canPost && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'create'}
+            onClick={() => setActiveTab('create')}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold cursor-pointer ${
+              activeTab === 'create'
+                ? 'bg-white text-[#1d1d1f] shadow-xs'
+                : 'text-[#6e6e73] hover:text-[#1d1d1f]'
+            }`}
+          >
+            <ScanBarcode className="size-4" aria-hidden="true" />
+            Nhập hàng từ PO ({receivablePOs.length})
+          </button>
+        )}
         <button
           type="button"
           role="tab"
-          aria-selected={activeTab === 'create'}
-          onClick={() => setActiveTab('create')}
-          className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold cursor-pointer ${
-            activeTab === 'create'
-              ? 'bg-white text-[#1d1d1f] shadow-xs'
-              : 'text-[#6e6e73] hover:text-[#1d1d1f]'
-          }`}
-        >
-          <ScanBarcode className="size-4" aria-hidden="true" />
-          Nhập hàng từ PO ({receivablePOs.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'history'}
+          aria-selected={activeTab === 'history' || !canPost}
           onClick={() => setActiveTab('history')}
           className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold cursor-pointer ${
-            activeTab === 'history'
+            activeTab === 'history' || !canPost
               ? 'bg-white text-[#1d1d1f] shadow-xs'
               : 'text-[#6e6e73] hover:text-[#1d1d1f]'
           }`}
@@ -419,7 +422,7 @@ export function ReceiptsPage() {
         <PageSkeleton variant="table" />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void loadData()} />
-      ) : activeTab === 'create' ? (
+      ) : activeTab === 'create' && canPost ? (
         receivablePOs.length === 0 ? (
           <EmptyState
             icon={<ScanBarcode className="size-7" aria-hidden="true" />}

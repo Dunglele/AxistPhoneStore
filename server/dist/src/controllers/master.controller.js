@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
-import { Branch, Location, Supplier } from '../models/core.models.js';
+import { AuditLog, Branch, Location, StoreSetting, Supplier } from '../models/core.models.js';
+import { User } from '../models/user.model.js';
 import { AppError } from '../contracts/types.js';
 import { assertNoDangerousKeys, escapeRegex, slugify } from '../utils/sanitize.js';
 import { writeAuditLog } from '../utils/audit.js';
@@ -214,6 +215,198 @@ export async function updateSupplier(req, res, next) {
                 address: supplier.address,
                 paymentTerms: supplier.paymentTerms,
                 active: supplier.active,
+            },
+        });
+    }
+    catch (err) {
+        next(err);
+    }
+}
+export async function listAuditLogs(req, res, next) {
+    try {
+        assertNoDangerousKeys(req.query, 2);
+        const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
+        const limit = Math.min(100, Math.max(1, Number.parseInt(String(req.query.limit ?? '30'), 10) || 30));
+        const skip = (page - 1) * limit;
+        const filter = {};
+        if (typeof req.query.targetType === 'string' && req.query.targetType.trim()) {
+            filter.targetType = req.query.targetType.trim();
+        }
+        if (typeof req.query.action === 'string' && req.query.action.trim()) {
+            filter.action = new RegExp(escapeRegex(req.query.action.trim()), 'i');
+        }
+        if (typeof req.query.q === 'string' && req.query.q.trim()) {
+            const rx = new RegExp(escapeRegex(req.query.q.trim()), 'i');
+            filter.$or = [{ action: rx }, { targetType: rx }, { targetId: rx }, { requestId: rx }];
+        }
+        const [docs, total] = await Promise.all([
+            AuditLog.find(filter).sort({ occurredAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+            AuditLog.countDocuments(filter),
+        ]);
+        const actorIds = Array.from(new Set(docs.map((d) => (d.actorId ? String(d.actorId) : '')).filter(Boolean)));
+        const users = actorIds.length
+            ? await User.find({ _id: { $in: actorIds } }).select('_id name email role').lean()
+            : [];
+        const userMap = new Map(users.map((u) => [String(u._id), u]));
+        res.status(200).json({
+            data: docs.map((d) => {
+                const actor = d.actorId ? userMap.get(String(d.actorId)) : undefined;
+                return {
+                    _id: String(d._id),
+                    actorId: d.actorId ? String(d.actorId) : undefined,
+                    actorName: actor?.name ?? 'Hệ thống',
+                    actorEmail: actor?.email,
+                    actorRole: actor?.role,
+                    action: d.action,
+                    targetType: d.targetType,
+                    targetId: d.targetId,
+                    requestId: d.requestId,
+                    changedFields: d.changedFields ?? {},
+                    createdAt: d.occurredAt instanceof Date ? d.occurredAt.toISOString() : undefined,
+                };
+            }),
+            pageInfo: {
+                page,
+                limit,
+                total,
+                hasNext: skip + docs.length < total,
+                nextCursor: null,
+            },
+        });
+    }
+    catch (err) {
+        next(err);
+    }
+}
+const DEFAULT_HERO_CAROUSEL = {
+    mode: 'random',
+    images: [],
+    imageOpacity: 0.34,
+    scrimOpacity: 0.72,
+    autoplayMs: 5500,
+};
+function isValidImageSource(value) {
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 2_000_000)
+        return false;
+    if (trimmed.startsWith('https://') || trimmed.startsWith('http://') || trimmed.startsWith('/')) {
+        return true;
+    }
+    if (/^data:image\/(png|jpeg|jpg|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+        return true;
+    }
+    return false;
+}
+export async function getHeroCarouselConfig(_req, res, next) {
+    try {
+        const doc = await StoreSetting.findOne({ key: 'hero_carousel' }).lean();
+        const cfg = doc?.heroCarousel;
+        res.status(200).json({
+            data: {
+                mode: cfg?.mode === 'custom' ? 'custom' : 'random',
+                images: Array.isArray(cfg?.images) ? cfg.images : DEFAULT_HERO_CAROUSEL.images,
+                imageOpacity: typeof cfg?.imageOpacity === 'number'
+                    ? cfg.imageOpacity
+                    : DEFAULT_HERO_CAROUSEL.imageOpacity,
+                scrimOpacity: typeof cfg?.scrimOpacity === 'number'
+                    ? cfg.scrimOpacity
+                    : DEFAULT_HERO_CAROUSEL.scrimOpacity,
+                autoplayMs: typeof cfg?.autoplayMs === 'number'
+                    ? cfg.autoplayMs
+                    : DEFAULT_HERO_CAROUSEL.autoplayMs,
+                updatedAt: doc?.updatedAt instanceof Date ? doc.updatedAt.toISOString() : undefined,
+            },
+        });
+    }
+    catch (err) {
+        next(err);
+    }
+}
+export async function updateHeroCarouselConfig(req, res, next) {
+    try {
+        assertNoDangerousKeys(req.body ?? {}, 3);
+        const body = (req.body ?? {});
+        const fieldErrors = {};
+        const modeRaw = body.mode;
+        const mode = modeRaw === 'custom' ? 'custom' : 'random';
+        if (modeRaw !== undefined && modeRaw !== 'random' && modeRaw !== 'custom') {
+            fieldErrors.mode = 'Chế độ ảnh chỉ chấp nhận "random" hoặc "custom".';
+        }
+        const imagesRaw = body.images;
+        let images = [];
+        if (imagesRaw !== undefined) {
+            if (!Array.isArray(imagesRaw)) {
+                fieldErrors.images = 'Danh sách ảnh phải là mảng.';
+            }
+            else if (imagesRaw.length > 10) {
+                fieldErrors.images = 'Tối đa 10 ảnh trong carousel Hero.';
+            }
+            else {
+                const cleaned = [];
+                for (const item of imagesRaw) {
+                    if (typeof item !== 'string' || !isValidImageSource(item)) {
+                        fieldErrors.images =
+                            'Mỗi ảnh phải là đường dẫn http(s)://, đường dẫn nội bộ hoặc ảnh tải lên hợp lệ.';
+                        break;
+                    }
+                    const trimmed = item.trim();
+                    if (!cleaned.includes(trimmed)) {
+                        cleaned.push(trimmed);
+                    }
+                }
+                images = cleaned;
+            }
+        }
+        if (mode === 'custom' && images.length === 0 && !fieldErrors.images) {
+            fieldErrors.images = 'Vui lòng thêm ít nhất 1 ảnh khi bật chế độ ảnh tùy chỉnh.';
+        }
+        const imageOpacity = Number(body.imageOpacity ?? DEFAULT_HERO_CAROUSEL.imageOpacity);
+        if (!Number.isFinite(imageOpacity) || imageOpacity < 0.05 || imageOpacity > 1) {
+            fieldErrors.imageOpacity = 'Độ rõ ảnh nền phải từ 5% (0.05) đến 100% (1.0).';
+        }
+        const scrimOpacity = Number(body.scrimOpacity ?? DEFAULT_HERO_CAROUSEL.scrimOpacity);
+        if (!Number.isFinite(scrimOpacity) || scrimOpacity < 0 || scrimOpacity > 0.95) {
+            fieldErrors.scrimOpacity = 'Độ che phủ lớp mờ chữ phải từ 0% (0.0) đến 95% (0.95).';
+        }
+        const autoplayMs = Math.round(Number(body.autoplayMs ?? DEFAULT_HERO_CAROUSEL.autoplayMs));
+        if (!Number.isFinite(autoplayMs) || autoplayMs < 2500 || autoplayMs > 15000) {
+            fieldErrors.autoplayMs = 'Thời gian chuyển slide phải từ 2.500ms đến 15.000ms.';
+        }
+        if (Object.keys(fieldErrors).length > 0) {
+            throw new AppError(422, 'VALIDATION_ERROR', 'Cấu hình Hero Carousel không hợp lệ.', fieldErrors);
+        }
+        const normalized = {
+            mode,
+            images,
+            imageOpacity: Math.round(imageOpacity * 100) / 100,
+            scrimOpacity: Math.round(scrimOpacity * 100) / 100,
+            autoplayMs,
+        };
+        const updated = await StoreSetting.findOneAndUpdate({ key: 'hero_carousel' }, {
+            $set: {
+                key: 'hero_carousel',
+                heroCarousel: normalized,
+                updatedBy: req.user?._id,
+            },
+        }, { upsert: true, returnDocument: 'after' }).lean();
+        await writeAuditLog({
+            actorId: req.user?._id,
+            action: 'storefront.hero.update',
+            targetType: 'store_setting',
+            targetId: 'hero_carousel',
+            requestId: req.requestId,
+            changedFields: {
+                mode: normalized.mode,
+                imageCount: normalized.images.length,
+                imageOpacity: normalized.imageOpacity,
+                scrimOpacity: normalized.scrimOpacity,
+                autoplayMs: normalized.autoplayMs,
+            },
+        });
+        res.status(200).json({
+            data: {
+                ...normalized,
+                updatedAt: updated?.updatedAt instanceof Date ? updated.updatedAt.toISOString() : undefined,
             },
         });
     }

@@ -10,6 +10,7 @@ export interface IUser extends mongoose.Document {
   roles: UserRole[];
   canViewCost: boolean;
   customerId?: mongoose.Types.ObjectId;
+  savedProductIds: mongoose.Types.ObjectId[];
   active: boolean;
   sessionVersion: number;
   createdAt?: Date;
@@ -29,6 +30,10 @@ const userSchema = new mongoose.Schema<IUser>(
     },
     canViewCost: { type: Boolean, default: false, required: true },
     customerId: { type: mongoose.Schema.Types.ObjectId, ref: 'Customer' },
+    savedProductIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+      default: [],
+    },
     active: { type: Boolean, default: true, required: true },
     sessionVersion: { type: Number, default: 1, min: 1, required: true },
   },

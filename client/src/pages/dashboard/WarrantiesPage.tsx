@@ -45,6 +45,7 @@ const COMMON_ACCESSORIES = ['Thân máy', 'Hộp máy', 'Cáp sạc', 'Củ sạ
 export function WarrantiesPage() {
   const { user } = useOutletContext<DashboardOutletContext>();
   const canManage = hasPermission(user, 'warranties:manage');
+  const canView = canManage || hasPermission(user, 'orders:read');
 
   const [tickets, setTickets] = useState<WarrantyDTO[]>([]);
   const [statusFilter, setStatusFilter] = useState<'' | WarrantyStatus>('');
@@ -79,7 +80,7 @@ export function WarrantiesPage() {
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
 
   const loadWarranties = useCallback(async () => {
-    if (!canManage) return;
+    if (!canView) return;
     setLoading(true);
     setError('');
     try {
@@ -94,7 +95,7 @@ export function WarrantiesPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManage, statusFilter, searchQuery]);
+  }, [canView, statusFilter, searchQuery]);
 
   useEffect(() => {
     void loadWarranties();
@@ -233,12 +234,12 @@ export function WarrantiesPage() {
     }
   };
 
-  if (!canManage) {
+  if (!canView) {
     return (
       <div className="px-4 lg:px-6">
         <PermissionDeniedState
-          title="Không có quyền quản lý Bảo hành"
-          description="Chỉ Kỹ thuật viên, Quản lý hoặc Quản trị viên mới được tiếp nhận và xử lý phiếu bảo hành."
+          title="Không có quyền xem Bảo hành"
+          description="Chỉ nhân viên có quyền liên quan mới được tra cứu hoặc xử lý phiếu bảo hành."
           roleLabel={ROLE_LABELS[user.role] ?? user.role}
         />
       </div>
@@ -270,14 +271,16 @@ export function WarrantiesPage() {
             <RefreshCw className="size-4" aria-hidden="true" />
             Làm mới
           </button>
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="sk-btn sk-btn-primary min-h-[44px]"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Tiếp nhận bảo hành
-          </button>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="sk-btn sk-btn-primary min-h-[44px]"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Tiếp nhận bảo hành
+            </button>
+          )}
         </div>
       </div>
 
@@ -336,9 +339,11 @@ export function WarrantiesPage() {
           title="Chưa có phiếu bảo hành phù hợp"
           description="Bấm Tiếp nhận bảo hành để tra cứu IMEI và tạo phiếu mới."
           action={
-            <button type="button" onClick={() => setCreateOpen(true)} className="sk-btn sk-btn-primary">
-              Tiếp nhận máy bảo hành
-            </button>
+            canManage ? (
+              <button type="button" onClick={() => setCreateOpen(true)} className="sk-btn sk-btn-primary">
+                Tiếp nhận máy bảo hành
+              </button>
+            ) : undefined
           }
         />
       ) : (
@@ -395,13 +400,17 @@ export function WarrantiesPage() {
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openUpdateModal(t)}
-                        className="sk-btn sk-btn-secondary py-1.5 px-3 text-xs"
-                      >
-                        Cập nhật quy trình
-                      </button>
+                      {canManage ? (
+                        <button
+                          type="button"
+                          onClick={() => openUpdateModal(t)}
+                          className="sk-btn sk-btn-secondary py-1.5 px-3 text-xs"
+                        >
+                          Cập nhật quy trình
+                        </button>
+                      ) : (
+                        <span className="text-xs text-[#6e6e73]">Chỉ xem tiến độ</span>
+                      )}
                     </td>
                   </tr>
                 ))}

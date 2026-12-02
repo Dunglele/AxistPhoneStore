@@ -7,7 +7,7 @@ function parsePositiveInt(val, fallback) {
     const n = Number.parseInt(String(val ?? ''), 10);
     return Number.isFinite(n) && n > 0 ? n : fallback;
 }
-router.get('/', requireToken, requirePermission(['returns:create', 'returns:approve', 'orders:read']), async (req, res, next) => {
+router.get('/', requireToken, requirePermission(['returns:create', 'returns:approve', 'orders:read', 'warranties:manage']), async (req, res, next) => {
     try {
         const result = await listReturns({
             page: parsePositiveInt(req.query.page, 1),
@@ -24,7 +24,7 @@ router.get('/', requireToken, requirePermission(['returns:create', 'returns:appr
         next(err);
     }
 });
-router.get('/:id', requireToken, requirePermission(['returns:create', 'returns:approve', 'orders:read']), async (req, res, next) => {
+router.get('/:id', requireToken, requirePermission(['returns:create', 'returns:approve', 'orders:read', 'warranties:manage']), async (req, res, next) => {
     try {
         const data = await getReturnById(String(req.params.id));
         res.status(200).json({ data });

@@ -40,9 +40,10 @@ export function ReturnsPage() {
   const { user } = useOutletContext<DashboardOutletContext>();
 
   const canCreate = hasPermission(user, 'returns:create');
+  const canInspect = canCreate || hasPermission(user, 'warranties:manage');
   const canApprove = hasPermission(user, 'returns:approve');
   const canRefund = hasPermission(user, 'payments:refund');
-  const canAccess = canCreate || canApprove || canRefund;
+  const canAccess = canCreate || canInspect || canApprove || canRefund;
 
   const [returns, setReturns] = useState<ReturnDTO[]>([]);
   const [completedOrders, setCompletedOrders] = useState<OrderDTO[]>([]);
@@ -92,7 +93,9 @@ export function ReturnsPage() {
       if (statusFilter) params.status = statusFilter;
       const [retRes, ordRes] = await Promise.allSettled([
         api.get('/returns', { params }),
-        api.get('/orders', { params: { status: 'completed', limit: 50 } }),
+        canCreate
+          ? api.get('/orders', { params: { status: 'completed', limit: 50 } })
+          : Promise.resolve({ data: { data: [] } }),
       ]);
       if (retRes.status === 'rejected') throw retRes.reason;
       const list: ReturnDTO[] = Array.isArray(retRes.value.data)
@@ -111,7 +114,7 @@ export function ReturnsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canAccess, statusFilter]);
+  }, [canAccess, canCreate, statusFilter]);
 
   useEffect(() => {
     void loadData();
@@ -443,7 +446,7 @@ export function ReturnsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#e8e8ed]">
                 <span className="text-[11px] text-[#6e6e73]">Tạo lúc {formatDateTimeVN(ret.createdAt)}</span>
                 <div className="flex flex-wrap gap-2">
-                  {ret.status === 'requested' && canCreate && (
+                  {ret.status === 'requested' && canInspect && (
                     <button
                       type="button"
                       onClick={() => setInspectTarget(ret)}

@@ -27,6 +27,7 @@ import {
   PageSkeleton,
   PermissionDeniedState,
 } from '../../components/store/FeedbackStates';
+import { VariantImageEditor } from '../../components/dashboard/VariantImageEditor';
 
 interface DraftVariant {
   id: string;
@@ -39,7 +40,7 @@ interface DraftVariant {
   price: string;
   originalPrice: string;
   warrantyMonths: string;
-  imagesText: string;
+  images: string[];
   active: boolean;
 }
 
@@ -59,7 +60,7 @@ function createEmptyVariant(): DraftVariant {
     price: '24990000',
     originalPrice: '',
     warrantyMonths: '12',
-    imagesText: '',
+    images: [],
     active: true,
   };
 }
@@ -76,7 +77,7 @@ function toDraftVariants(variants: ProductVariantDTO[]): DraftVariant[] {
     price: v.price,
     originalPrice: v.originalPrice ?? '',
     warrantyMonths: String(v.warrantyMonths ?? 12),
-    imagesText: Array.isArray(v.images) ? v.images.join('\n') : '',
+    images: Array.isArray(v.images) ? v.images.filter(Boolean) : [],
     active: v.active,
   }));
 }
@@ -389,10 +390,7 @@ export function ProductsPage() {
       price: v.price.trim(),
       originalPrice: v.originalPrice.trim() || undefined,
       warrantyMonths: Number(v.warrantyMonths),
-      images: v.imagesText
-        .split(/[\n,]/)
-        .map((s) => s.trim())
-        .filter(Boolean),
+      images: v.images.map((s) => s.trim()).filter(Boolean),
       active: v.active,
     }));
 
@@ -1272,8 +1270,8 @@ export function ProductsPage() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                          <div>
+                        <div className="space-y-3">
+                          <div className="max-w-xs">
                             <label className="mb-1 block text-xs font-medium text-[#424245]">
                               Tình trạng hàng
                             </label>
@@ -1292,18 +1290,11 @@ export function ProductsPage() {
                             </select>
                           </div>
 
-                          <div className="sm:col-span-2">
-                            <label className="mb-1 block text-xs font-medium text-[#424245]">
-                              URL hình ảnh (mỗi dòng hoặc dấu phẩy một URL)
-                            </label>
-                            <input
-                              type="text"
-                              value={v.imagesText}
-                              onChange={(e) => updateVariant(v.id, { imagesText: e.target.value })}
-                              placeholder="https://... hoặc /images/iphone.png"
-                              className="h-11 w-full rounded-xl border border-[#d2d2d7] bg-white px-3 text-sm text-[#1d1d1f]"
-                            />
-                          </div>
+                          <VariantImageEditor
+                            images={v.images}
+                            variantIndex={idx}
+                            onChange={(nextImages) => updateVariant(v.id, { images: nextImages })}
+                          />
                         </div>
                       </div>
                     );

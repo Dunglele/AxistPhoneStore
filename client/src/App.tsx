@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { recoverPageLoad } from './components/PageLoadRecovery';
+import { AuthProvider } from './features/auth/AuthContext';
 import { CartProvider } from './features/cart/CartContext';
 import { WebsiteLayout } from './layout/WebsiteLayout';
 import { Home } from './pages/website/Home';
@@ -27,9 +28,9 @@ const CartCheckoutPage = lazy(() =>
     .then((m) => ({ default: m.CartCheckoutPage }))
     .catch(recoverPageLoad),
 );
-const AccountOrdersPage = lazy(() =>
-  import('./pages/website/AccountOrdersPage')
-    .then((m) => ({ default: m.AccountOrdersPage }))
+const AccountCenterPage = lazy(() =>
+  import('./pages/website/AccountCenterPage')
+    .then((m) => ({ default: m.AccountCenterPage }))
     .catch(recoverPageLoad),
 );
 
@@ -140,6 +141,16 @@ const PromotionsPage = lazy(() =>
 const Settings = lazy(() =>
   import('./pages/dashboard/Settings').then((m) => ({ default: m.Settings })).catch(recoverPageLoad),
 );
+const AuditLogsPage = lazy(() =>
+  import('./pages/dashboard/AuditLogsPage')
+    .then((m) => ({ default: m.AuditLogsPage }))
+    .catch(recoverPageLoad),
+);
+const StorefrontSettingsPage = lazy(() =>
+  import('./pages/dashboard/StorefrontSettingsPage')
+    .then((m) => ({ default: m.StorefrontSettingsPage }))
+    .catch(recoverPageLoad),
+);
 
 class AppErrorBoundary extends Component<
   { children: ReactNode },
@@ -207,23 +218,25 @@ function NotFoundPage() {
 export default function App() {
   return (
     <AppErrorBoundary>
-      <CartProvider>
-        <BrowserRouter>
-          <Toaster position="top-right" richColors closeButton />
-          <Suspense fallback={<PageSkeleton variant="home" />}>
-            <Routes>
-              {/* Public Storefront Routes (UI01–UI03, UI16, G1.5) */}
-              <Route path="/" element={<WebsiteLayout />}>
-                <Route index element={<Home />} />
-                <Route path="products" element={<Catalog />} />
-                <Route path="products/:id" element={<ProductDetail />} />
-                <Route path="cart" element={<CartCheckoutPage />} />
-                <Route path="checkout" element={<CartCheckoutPage />} />
-                <Route path="account/orders" element={<AccountOrdersPage />} />
-                <Route path="design-system" element={<DesignSystemShowcase />} />
-                <Route path="about" element={<About />} />
-                <Route path="contact" element={<Contact />} />
-              </Route>
+      <AuthProvider>
+        <CartProvider>
+          <BrowserRouter>
+            <Toaster position="top-right" richColors closeButton />
+            <Suspense fallback={<PageSkeleton variant="home" />}>
+              <Routes>
+                {/* Public Storefront Routes (UI01–UI03, UI16, G1.5) */}
+                <Route path="/" element={<WebsiteLayout />}>
+                  <Route index element={<Home />} />
+                  <Route path="products" element={<Catalog />} />
+                  <Route path="products/:id" element={<ProductDetail />} />
+                  <Route path="cart" element={<CartCheckoutPage />} />
+                  <Route path="checkout" element={<CartCheckoutPage />} />
+                  <Route path="account" element={<AccountCenterPage defaultTab="overview" />} />
+                  <Route path="account/orders" element={<AccountCenterPage defaultTab="orders" />} />
+                  <Route path="design-system" element={<DesignSystemShowcase />} />
+                  <Route path="about" element={<About />} />
+                  <Route path="contact" element={<Contact />} />
+                </Route>
 
               {/* Auth Routes (UI04) */}
               <Route path="/login" element={<Account key="login" mode="login" />} />
@@ -254,14 +267,17 @@ export default function App() {
                 <Route path="reports" element={<ReportsPage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="members" element={<UsersPage />} />
+                <Route path="audit-logs" element={<AuditLogsPage />} />
+                <Route path="storefront" element={<StorefrontSettingsPage />} />
                 <Route path="settings" element={<Settings />} />
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />
-            </Routes>
-          </Suspense>
-        </BrowserRouter>
-      </CartProvider>
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </CartProvider>
+      </AuthProvider>
     </AppErrorBoundary>
   );
 }

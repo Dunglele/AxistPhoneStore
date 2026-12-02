@@ -793,6 +793,9 @@ const INDEXES: IndexDef[] = [
 
   // users
   { collection: 'users', spec: { email: 1 }, options: { unique: true, name: 'email_1' } },
+
+  // store_settings
+  { collection: 'store_settings', spec: { key: 1 }, options: { unique: true, name: 'uq_store_settings_key' } },
 ];
 
 const EXTRA_COLLECTIONS = [
@@ -811,6 +814,7 @@ const EXTRA_COLLECTIONS = [
   'external_events',
   'outbox',
   'idempotency_keys',
+  'store_settings',
   'schema_migrations',
 ];
 

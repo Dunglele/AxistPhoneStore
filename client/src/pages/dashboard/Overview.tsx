@@ -5,22 +5,39 @@ import {
   ArrowRight,
   BarChart3,
   Boxes,
+  ClipboardCheck,
+  Clock,
   FileSpreadsheet,
+  FileText,
   FolderTree,
+  Image as ImageIcon,
   Package,
+  Receipt,
   RefreshCw,
+  RotateCcw,
   ScanBarcode,
   ShieldCheck,
   ShoppingCart,
+  Tag,
   TrendingUp,
+  Truck,
+  UserCheck,
   Users,
+  Wrench,
 } from 'lucide-react';
 import { api, parseApiError } from '../../api/client';
 import type {
   InventoryDTO,
   OrderDTO,
+  PurchaseOrderDTO,
   ReportSummaryDTO,
+  ReturnDTO,
+  ShiftClosingDTO,
+  ShipmentDTO,
+  StockCountDTO,
+  TradeInDTO,
   UserDTO,
+  WarrantyDTO,
 } from '../../contracts/types';
 import {
   getUserRoles,
@@ -41,8 +58,26 @@ interface QuickShortcut {
   description: string;
   to: string;
   icon: typeof ShoppingCart;
-  permission: Permission;
+  anyOf: Permission[];
   accent: string;
+}
+
+interface WorkQueueItem {
+  id: string;
+  label: string;
+  detail: string;
+  count: number;
+  badgeText?: string;
+  to: string;
+  tone: 'info' | 'warning' | 'danger' | 'success' | 'neutral';
+}
+
+interface WorkQueueGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  icon: typeof ClipboardCheck;
+  items: WorkQueueItem[];
 }
 
 const QUICK_SHORTCUTS: QuickShortcut[] = [
@@ -51,31 +86,71 @@ const QUICK_SHORTCUTS: QuickShortcut[] = [
     description: 'Quét IMEI, giữ chỗ & thu tiền tại quầy',
     to: '/dashboard/pos',
     icon: ShoppingCart,
-    permission: 'pos:sell',
+    anyOf: ['pos:sell'],
     accent: 'bg-[#e8f2fc] text-[#0071e3]',
   },
   {
-    title: 'Danh mục động',
-    description: 'Attribute Builder & xem trước form/bộ lọc',
-    to: '/dashboard/categories',
-    icon: FolderTree,
-    permission: 'categories:read',
+    title: 'Chốt ca thu ngân',
+    description: 'Mở ca, đối soát tiền mặt & phê duyệt ca',
+    to: '/dashboard/shifts',
+    icon: Clock,
+    anyOf: ['shifts:manage', 'shifts:approve'],
+    accent: 'bg-[#e8f6ea] text-[#008009]',
+  },
+  {
+    title: 'Đơn hàng',
+    description: 'Tra cứu chứng từ, thanh toán & bàn giao',
+    to: '/dashboard/orders',
+    icon: Receipt,
+    anyOf: ['orders:read', 'payments:capture'],
+    accent: 'bg-[#e8f2fc] text-[#0066cc]',
+  },
+  {
+    title: 'Vận chuyển & COD',
+    description: 'Xuất kho quét IMEI & đối soát tiền COD',
+    to: '/dashboard/shipments',
+    icon: Truck,
+    anyOf: ['shipments:manage', 'payments:capture'],
+    accent: 'bg-[#fff4eb] text-[#b64400]',
+  },
+  {
+    title: 'Bảo hành & Sửa chữa',
+    description: 'Tra cứu IMEI, chẩn đoán & bàn giao máy',
+    to: '/dashboard/warranties',
+    icon: ShieldCheck,
+    anyOf: ['warranties:manage', 'orders:read'],
     accent: 'bg-[#f2ecfb] text-[#5c2d91]',
   },
   {
-    title: 'Sản phẩm & SKU',
-    description: 'Quản lý thông số động và biến thể SKU',
-    to: '/dashboard/products',
-    icon: Package,
-    permission: 'products:write',
-    accent: 'bg-[#e8f6ea] text-[#008009]',
+    title: 'Thu cũ đổi mới',
+    description: 'Kiểm định, duyệt giá, chi tiền & tái bán',
+    to: '/dashboard/trade-ins',
+    icon: RefreshCw,
+    anyOf: ['tradeins:inspect', 'tradeins:approve', 'tradeins:purchase'],
+    accent: 'bg-[#fff4eb] text-[#b64400]',
+  },
+  {
+    title: 'Đổi trả & Hoàn tiền',
+    description: 'Kiểm định máy trả, duyệt & thực hiện hoàn tiền',
+    to: '/dashboard/returns',
+    icon: RotateCcw,
+    anyOf: ['returns:create', 'returns:approve', 'payments:refund', 'warranties:manage'],
+    accent: 'bg-[#fdecec] text-[#c40000]',
+  },
+  {
+    title: 'Khách hàng',
+    description: 'Tra cứu hồ sơ, lịch sử mua & bảo hành',
+    to: '/dashboard/customers',
+    icon: UserCheck,
+    anyOf: ['customers:read', 'customers:write'],
+    accent: 'bg-[#e8f2fc] text-[#0071e3]',
   },
   {
     title: 'Tồn kho & IMEI',
     description: 'Theo dõi 4 bucket tồn kho và sổ thiết bị',
     to: '/dashboard/inventory',
     icon: Boxes,
-    permission: 'inventory:read',
+    anyOf: ['inventory:read'],
     accent: 'bg-[#fff4eb] text-[#b64400]',
   },
   {
@@ -83,31 +158,47 @@ const QUICK_SHORTCUTS: QuickShortcut[] = [
     description: 'Lập đơn mua và phê duyệt tách trách nhiệm',
     to: '/dashboard/purchases',
     icon: FileSpreadsheet,
-    permission: 'purchasing:create',
+    anyOf: ['purchasing:create', 'purchasing:approve'],
     accent: 'bg-[#e8f2fc] text-[#0066cc]',
   },
   {
     title: 'Nhập kho IMEI',
-    description: 'Quét lô IMEI 15 số và ghi sổ nguyên tử',
+    description: 'Quét lô IMEI 15 số & xem lịch sử phiếu nhập',
     to: '/dashboard/receipts',
     icon: ScanBarcode,
-    permission: 'receipts:post',
+    anyOf: ['receipts:post', 'purchasing:approve'],
     accent: 'bg-[#e8f6ea] text-[#008009]',
   },
   {
-    title: 'Bảo hành',
-    description: 'Tra cứu IMEI, chẩn đoán & bàn giao máy',
-    to: '/dashboard/warranties',
-    icon: ShieldCheck,
-    permission: 'warranties:manage',
+    title: 'Kiểm kê kho',
+    description: 'Đếm tồn thực tế, nộp & chốt điều chỉnh kho',
+    to: '/dashboard/stock-counts',
+    icon: ClipboardCheck,
+    anyOf: ['stockcounts:create', 'stockcounts:approve'],
     accent: 'bg-[#f2ecfb] text-[#5c2d91]',
   },
   {
-    title: 'Thu cũ đổi mới',
-    description: 'Kiểm định, định giá & duyệt tái bán',
-    to: '/dashboard/trade-ins',
-    icon: RefreshCw,
-    permission: 'tradeins:inspect',
+    title: 'Danh mục động',
+    description: 'Attribute Builder & xem trước form/bộ lọc',
+    to: '/dashboard/categories',
+    icon: FolderTree,
+    anyOf: ['categories:read'],
+    accent: 'bg-[#f2ecfb] text-[#5c2d91]',
+  },
+  {
+    title: 'Sản phẩm & SKU',
+    description: 'Quản lý thông số động và biến thể SKU',
+    to: '/dashboard/products',
+    icon: Package,
+    anyOf: ['products:write'],
+    accent: 'bg-[#e8f6ea] text-[#008009]',
+  },
+  {
+    title: 'Khuyến mãi',
+    description: 'Tra cứu mã giảm giá và quota áp dụng',
+    to: '/dashboard/promotions',
+    icon: Tag,
+    anyOf: ['promotions:manage', 'pos:sell', 'payments:capture'],
     accent: 'bg-[#fff4eb] text-[#b64400]',
   },
   {
@@ -115,7 +206,7 @@ const QUICK_SHORTCUTS: QuickShortcut[] = [
     description: 'Doanh số, dòng tiền, lãi gộp & tồn kho',
     to: '/dashboard/reports',
     icon: BarChart3,
-    permission: 'reports:read',
+    anyOf: ['reports:read'],
     accent: 'bg-[#e8f2fc] text-[#0071e3]',
   },
   {
@@ -123,8 +214,24 @@ const QUICK_SHORTCUTS: QuickShortcut[] = [
     description: 'Phân quyền vai trò và thu hồi phiên',
     to: '/dashboard/users',
     icon: Users,
-    permission: 'users:manage',
+    anyOf: ['users:manage'],
     accent: 'bg-[#e8e8ed] text-[#1d1d1f]',
+  },
+  {
+    title: 'Nhật ký kiểm toán',
+    description: 'Truy vết thao tác chứng từ & requestId',
+    to: '/dashboard/audit-logs',
+    icon: FileText,
+    anyOf: ['users:manage', 'reports:cost'],
+    accent: 'bg-[#e8e8ed] text-[#1d1d1f]',
+  },
+  {
+    title: 'Hero Carousel & Giao diện',
+    description: 'Quản lý ảnh nền trang chủ & độ trong suốt trực tiếp',
+    to: '/dashboard/storefront',
+    icon: ImageIcon,
+    anyOf: ['products:write', 'categories:write', 'users:manage'],
+    accent: 'bg-[#f2ecfb] text-[#5c2d91]',
   },
 ];
 
@@ -138,8 +245,9 @@ function extractArray<T>(payload: unknown): T[] {
 
 function extractObject<T>(payload: unknown): T | null {
   if (!payload || typeof payload !== 'object') return null;
-  if ('data' in payload && (payload as { data?: unknown }).data && typeof (payload as { data?: unknown }).data === 'object') {
-    return (payload as { data: T }).data;
+  if ('data' in payload) {
+    const inner = (payload as { data?: unknown }).data;
+    return inner && typeof inner === 'object' ? (inner as T) : null;
   }
   return payload as T;
 }
@@ -153,9 +261,46 @@ export function Overview() {
   const canReadOrders =
     hasPermission(user, 'orders:read') || hasPermission(user, 'payments:capture');
 
+  // Role-queue permission flags
+  const canApprovePo = hasPermission(user, 'purchasing:approve');
+  const canApproveTradeIn = hasPermission(user, 'tradeins:approve');
+  const canApproveReturn = hasPermission(user, 'returns:approve');
+  const canApproveStockCount = hasPermission(user, 'stockcounts:approve');
+  const canApproveShift = hasPermission(user, 'shifts:approve');
+
+  const canManageWarranty = hasPermission(user, 'warranties:manage');
+  const canInspectTradeIn = hasPermission(user, 'tradeins:inspect');
+  const canPurchaseTradeIn = hasPermission(user, 'tradeins:purchase');
+  const canManageShift = hasPermission(user, 'shifts:manage');
+  const canCapturePayment = hasPermission(user, 'payments:capture');
+  const canRefundPayment = hasPermission(user, 'payments:refund');
+  const canPostReceipt = hasPermission(user, 'receipts:post');
+  const canManageShipment = hasPermission(user, 'shipments:manage');
+  const canCreateStockCount = hasPermission(user, 'stockcounts:create');
+
+  const needPOs = canApprovePo || canPostReceipt;
+  const needTradeIns = canApproveTradeIn || canInspectTradeIn || canPurchaseTradeIn;
+  const needReturns = canApproveReturn || canManageWarranty || canRefundPayment;
+  const needWarranties = canManageWarranty;
+  const needStockCounts = canApproveStockCount || canCreateStockCount;
+  const needShifts = canApproveShift;
+  const needCurrentShift = canManageShift;
+  const needShipments = canCapturePayment || canManageShipment;
+
   const [report, setReport] = useState<ReportSummaryDTO | null>(null);
   const [inventory, setInventory] = useState<InventoryDTO[]>([]);
-  const [recentOrders, setRecentOrders] = useState<OrderDTO[]>([]);
+  const [orders, setOrders] = useState<OrderDTO[]>([]);
+
+  // Operational queue datasets
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrderDTO[]>([]);
+  const [tradeIns, setTradeIns] = useState<TradeInDTO[]>([]);
+  const [returns, setReturns] = useState<ReturnDTO[]>([]);
+  const [warranties, setWarranties] = useState<WarrantyDTO[]>([]);
+  const [stockCounts, setStockCounts] = useState<StockCountDTO[]>([]);
+  const [shifts, setShifts] = useState<ShiftClosingDTO[]>([]);
+  const [currentShift, setCurrentShift] = useState<ShiftClosingDTO | null>(null);
+  const [shipments, setShipments] = useState<ShipmentDTO[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState<string | null>(null);
   const [partialWarnings, setPartialWarnings] = useState<string[]>([]);
@@ -205,14 +350,80 @@ export function Overview() {
       attempted += 1;
       tasks.push(
         api
-          .get('/orders', { params: { limit: 5 } })
+          .get('/orders', { params: { limit: 50 } })
           .then(({ data }) => {
-            setRecentOrders(extractArray<OrderDTO>(data));
+            setOrders(extractArray<OrderDTO>(data));
           })
           .catch((err) => {
             failed += 1;
-            warnings.push(`Đơn hàng gần đây: ${parseApiError(err).message}`);
+            warnings.push(`Đơn hàng: ${parseApiError(err).message}`);
           }),
+      );
+    }
+
+    // Best-effort role queue fetches (never block main overview)
+    if (needPOs) {
+      tasks.push(
+        api
+          .get('/purchase-orders', { params: { limit: 100 } })
+          .then(({ data }) => setPurchaseOrders(extractArray<PurchaseOrderDTO>(data)))
+          .catch(() => setPurchaseOrders([])),
+      );
+    }
+    if (needTradeIns) {
+      tasks.push(
+        api
+          .get('/trade-ins', { params: { limit: 100 } })
+          .then(({ data }) => setTradeIns(extractArray<TradeInDTO>(data)))
+          .catch(() => setTradeIns([])),
+      );
+    }
+    if (needReturns) {
+      tasks.push(
+        api
+          .get('/returns', { params: { limit: 100 } })
+          .then(({ data }) => setReturns(extractArray<ReturnDTO>(data)))
+          .catch(() => setReturns([])),
+      );
+    }
+    if (needWarranties) {
+      tasks.push(
+        api
+          .get('/warranties', { params: { limit: 100 } })
+          .then(({ data }) => setWarranties(extractArray<WarrantyDTO>(data)))
+          .catch(() => setWarranties([])),
+      );
+    }
+    if (needStockCounts) {
+      tasks.push(
+        api
+          .get('/stock-counts', { params: { limit: 100 } })
+          .then(({ data }) => setStockCounts(extractArray<StockCountDTO>(data)))
+          .catch(() => setStockCounts([])),
+      );
+    }
+    if (needShifts) {
+      tasks.push(
+        api
+          .get('/shifts', { params: { limit: 50 } })
+          .then(({ data }) => setShifts(extractArray<ShiftClosingDTO>(data)))
+          .catch(() => setShifts([])),
+      );
+    }
+    if (needCurrentShift) {
+      tasks.push(
+        api
+          .get('/shifts/current')
+          .then(({ data }) => setCurrentShift(extractObject<ShiftClosingDTO>(data)))
+          .catch(() => setCurrentShift(null)),
+      );
+    }
+    if (needShipments) {
+      tasks.push(
+        api
+          .get('/shipments', { params: { limit: 100 } })
+          .then(({ data }) => setShipments(extractArray<ShipmentDTO>(data)))
+          .catch(() => setShipments([])),
       );
     }
 
@@ -224,7 +435,19 @@ export function Overview() {
       setPartialWarnings(warnings);
     }
     setLoading(false);
-  }, [canReadReports, canReadInventory, canReadOrders]);
+  }, [
+    canReadReports,
+    canReadInventory,
+    canReadOrders,
+    needPOs,
+    needTradeIns,
+    needReturns,
+    needWarranties,
+    needStockCounts,
+    needShifts,
+    needCurrentShift,
+    needShipments,
+  ]);
 
   useEffect(() => {
     void loadData();
@@ -246,8 +469,293 @@ export function Overview() {
     return { stock, reserved, shipped, quarantined, lowStock, quarantinedItems };
   }, [inventory]);
 
+  const recentOrders = useMemo(() => orders.slice(0, 5), [orders]);
+
+  const workQueueGroups = useMemo<WorkQueueGroup[]>(() => {
+    const groups: WorkQueueGroup[] = [];
+
+    // 1. Manager Approval Queue
+    if (canApprovePo || canApproveTradeIn || canApproveReturn || canApproveStockCount || canApproveShift) {
+      const items: WorkQueueItem[] = [];
+      if (canApprovePo) {
+        const draftPos = purchaseOrders.filter((p) => p.status === 'draft').length;
+        items.push({
+          id: 'mgr-po',
+          label: 'Đơn mua hàng chờ duyệt',
+          detail: 'PO trạng thái nháp cần phê duyệt trước khi nhập kho',
+          count: draftPos,
+          to: '/dashboard/purchases',
+          tone: draftPos > 0 ? 'warning' : 'success',
+        });
+      }
+      if (canApproveTradeIn) {
+        const tiPending = tradeIns.filter((t) => t.status === 'quoted' || t.status === 'purchased').length;
+        items.push({
+          id: 'mgr-ti',
+          label: 'Thu cũ chờ duyệt giá / tái bán',
+          detail: 'Phiếu đã báo giá hoặc đã thu mua chờ mở bán lại',
+          count: tiPending,
+          to: '/dashboard/trade-ins',
+          tone: tiPending > 0 ? 'warning' : 'success',
+        });
+      }
+      if (canApproveReturn) {
+        const retPending = returns.filter((r) => r.status === 'inspected').length;
+        items.push({
+          id: 'mgr-ret',
+          label: 'Đổi trả chờ duyệt hoàn tiền',
+          detail: 'Đã kiểm định kỹ thuật, chờ Quản lý chốt mức hoàn',
+          count: retPending,
+          to: '/dashboard/returns',
+          tone: retPending > 0 ? 'danger' : 'success',
+        });
+      }
+      if (canApproveStockCount) {
+        const scPending = stockCounts.filter((s) => s.status === 'submitted').length;
+        items.push({
+          id: 'mgr-sc',
+          label: 'Kiểm kê kho chờ chốt sổ',
+          detail: 'Phiếu đã nộp cần duyệt điều chỉnh chênh lệch',
+          count: scPending,
+          to: '/dashboard/stock-counts',
+          tone: scPending > 0 ? 'warning' : 'success',
+        });
+      }
+      if (canApproveShift) {
+        const shPending = shifts.filter((s) => s.status === 'closed').length;
+        items.push({
+          id: 'mgr-sh',
+          label: 'Ca thu ngân chờ phê duyệt',
+          detail: 'Ca đã đóng cần xác nhận chênh lệch tiền mặt',
+          count: shPending,
+          to: '/dashboard/shifts',
+          tone: shPending > 0 ? 'info' : 'success',
+        });
+      }
+
+      if (items.length > 0) {
+        groups.push({
+          id: 'manager-approvals',
+          title: 'Hàng đợi phê duyệt (Quản lý)',
+          subtitle: 'Các chứng từ tách trách nhiệm (maker-checker) đang chờ bạn phê duyệt',
+          icon: ClipboardCheck,
+          items,
+        });
+      }
+    }
+
+    // 2. Technician Queue
+    if (canManageWarranty || (canInspectTradeIn && !canApproveTradeIn)) {
+      const items: WorkQueueItem[] = [];
+      if (canManageWarranty) {
+        const openWarranties = warranties.filter(
+          (w) =>
+            w.status === 'received' ||
+            w.status === 'diagnosing' ||
+            w.status === 'repairing' ||
+            w.status === 'ready_for_pickup',
+        ).length;
+        items.push({
+          id: 'tech-war',
+          label: 'Phiếu bảo hành đang xử lý',
+          detail: 'Chẩn đoán, sửa chữa hoặc chờ bàn giao trả khách',
+          count: openWarranties,
+          to: '/dashboard/warranties',
+          tone: openWarranties > 0 ? 'info' : 'success',
+        });
+
+        const retToInspect = returns.filter((r) => r.status === 'requested').length;
+        items.push({
+          id: 'tech-ret',
+          label: 'Máy đổi trả chờ kiểm định',
+          detail: 'Kiểm tra ngoại quan & tình trạng thiết bị trả hàng',
+          count: retToInspect,
+          to: '/dashboard/returns',
+          tone: retToInspect > 0 ? 'warning' : 'success',
+        });
+      }
+      if (canInspectTradeIn) {
+        const tiToInspect = tradeIns.filter(
+          (t) => t.status === 'inspected' || t.status === 'quoted',
+        ).length;
+        items.push({
+          id: 'tech-ti',
+          label: 'Thu cũ đang kiểm định / báo giá',
+          detail: 'Chấm điểm ngoại quan, pin và đề xuất giá thu mua',
+          count: tiToInspect,
+          to: '/dashboard/trade-ins',
+          tone: tiToInspect > 0 ? 'info' : 'success',
+        });
+      }
+
+      if (items.length > 0) {
+        groups.push({
+          id: 'technician-queue',
+          title: 'Hàng đợi Kỹ thuật & Kiểm định',
+          subtitle: 'Thiết bị khách gửi bảo hành, máy đổi trả và máy thu cũ cần xử lý',
+          icon: Wrench,
+          items,
+        });
+      }
+    }
+
+    // 3. Cashier & Settlement Queue
+    if (canManageShift || canCapturePayment || (canRefundPayment && !canApproveReturn)) {
+      const items: WorkQueueItem[] = [];
+      if (canManageShift) {
+        items.push({
+          id: 'cash-shift',
+          label: 'Ca làm việc hiện tại',
+          detail: currentShift
+            ? `Đang mở ca ${currentShift.code} (quỹ đầu ca ${formatVnd(currentShift.openingCash)})`
+            : 'Chưa mở ca — hãy mở ca trước khi thu tiền tại quầy',
+          count: currentShift ? 1 : 0,
+          badgeText: currentShift ? 'Đang mở ca' : 'Chưa mở ca',
+          to: '/dashboard/shifts',
+          tone: currentShift ? 'success' : 'warning',
+        });
+      }
+      if (canCapturePayment) {
+        const pendingPayOrders = orders.filter((o) => o.status === 'pending_payment').length;
+        items.push({
+          id: 'cash-orders',
+          label: 'Đơn hàng chờ thu tiền',
+          detail: 'Đơn đang giữ chỗ IMEI chờ ghi nhận thanh toán',
+          count: pendingPayOrders,
+          to: '/dashboard/orders',
+          tone: pendingPayOrders > 0 ? 'warning' : 'success',
+        });
+
+        const codToSettle = shipments.filter(
+          (s) => s.status === 'delivered' && !s.codSettled && Number(s.codAmount || 0) > 0,
+        ).length;
+        items.push({
+          id: 'cash-cod',
+          label: 'Vận đơn COD chờ đối soát',
+          detail: 'Khách đã nhận máy, chờ xác nhận tiền thu hộ từ hãng giao',
+          count: codToSettle,
+          to: '/dashboard/shipments',
+          tone: codToSettle > 0 ? 'warning' : 'success',
+        });
+      }
+      if (canRefundPayment) {
+        const retToRefund = returns.filter((r) => r.status === 'approved').length;
+        items.push({
+          id: 'cash-refund',
+          label: 'Đổi trả chờ chi hoàn tiền',
+          detail: 'Quản lý đã duyệt hoàn, chờ thu ngân chi trả',
+          count: retToRefund,
+          to: '/dashboard/returns',
+          tone: retToRefund > 0 ? 'danger' : 'success',
+        });
+      }
+      if (canPurchaseTradeIn) {
+        const tiToPay = tradeIns.filter((t) => t.status === 'approved').length;
+        items.push({
+          id: 'cash-ti',
+          label: 'Thu cũ chờ chi tiền mua lại',
+          detail: 'Quản lý đã duyệt giá thu, chờ chi tiền cho khách',
+          count: tiToPay,
+          to: '/dashboard/trade-ins',
+          tone: tiToPay > 0 ? 'info' : 'success',
+        });
+      }
+
+      if (items.length > 0) {
+        groups.push({
+          id: 'cashier-queue',
+          title: 'Hàng đợi Thu ngân & Đối soát dòng tiền',
+          subtitle: 'Quản lý ca làm việc, thu tiền đơn hàng, đối soát COD và chi hoàn/thu cũ',
+          icon: Clock,
+          items,
+        });
+      }
+    }
+
+    // 4. Warehouse & Fulfillment Queue
+    if (canPostReceipt || (canManageShipment && !canApprovePo) || canCreateStockCount) {
+      const items: WorkQueueItem[] = [];
+      if (canPostReceipt) {
+        const receivablePos = purchaseOrders.filter(
+          (p) => p.status === 'approved' || p.status === 'partially_received',
+        ).length;
+        items.push({
+          id: 'wh-po',
+          label: 'Đơn mua hàng chờ nhập IMEI',
+          detail: 'PO đã duyệt sẵn sàng quét lô IMEI ghi sổ kho',
+          count: receivablePos,
+          to: '/dashboard/receipts',
+          tone: receivablePos > 0 ? 'info' : 'success',
+        });
+      }
+      if (canManageShipment) {
+        const readyToShip = orders.filter(
+          (o) => o.status === 'paid' || o.status === 'confirmed_cod',
+        ).length;
+        items.push({
+          id: 'wh-ship',
+          label: 'Đơn sẵn sàng xuất kho giao',
+          detail: 'Đơn đã thanh toán / xác nhận COD chờ tạo vận đơn',
+          count: readyToShip,
+          to: '/dashboard/shipments',
+          tone: readyToShip > 0 ? 'warning' : 'success',
+        });
+      }
+      if (canCreateStockCount) {
+        const openSc = stockCounts.filter((s) => s.status === 'draft').length;
+        items.push({
+          id: 'wh-sc',
+          label: 'Phiếu kiểm kê đang mở',
+          detail: 'Cần hoàn tất đếm thực tế và nộp Quản lý duyệt',
+          count: openSc,
+          to: '/dashboard/stock-counts',
+          tone: openSc > 0 ? 'info' : 'success',
+        });
+      }
+
+      if (items.length > 0) {
+        groups.push({
+          id: 'warehouse-queue',
+          title: 'Hàng đợi Kho vận & Giao nhận',
+          subtitle: 'Nhập hàng IMEI từ PO, xuất kho giao vận và kiểm kê định kỳ',
+          icon: Boxes,
+          items,
+        });
+      }
+    }
+
+    return groups;
+  }, [
+    canApprovePo,
+    canApproveTradeIn,
+    canApproveReturn,
+    canApproveStockCount,
+    canApproveShift,
+    canManageWarranty,
+    canInspectTradeIn,
+    canManageShift,
+    canCapturePayment,
+    canRefundPayment,
+    canPurchaseTradeIn,
+    canPostReceipt,
+    canManageShipment,
+    canCreateStockCount,
+    purchaseOrders,
+    tradeIns,
+    returns,
+    warranties,
+    stockCounts,
+    shifts,
+    currentShift,
+    orders,
+    shipments,
+  ]);
+
   const shortcuts = useMemo(
-    () => QUICK_SHORTCUTS.filter((item) => hasPermission(user, item.permission)),
+    () =>
+      QUICK_SHORTCUTS.filter((item) =>
+        item.anyOf.some((perm) => hasPermission(user, perm)),
+      ),
     [user],
   );
 
@@ -313,6 +821,29 @@ export function Overview() {
                 Mở quầy POS
               </Link>
             )}
+            {!hasPermission(user, 'pos:sell') && hasPermission(user, 'shifts:manage') && (
+              <Link to="/dashboard/shifts" className="sk-btn sk-btn-primary">
+                <Clock className="size-4" aria-hidden="true" />
+                {currentShift ? `Ca đang mở (${currentShift.code})` : 'Mở ca thu ngân'}
+              </Link>
+            )}
+            {!hasPermission(user, 'pos:sell') &&
+              !hasPermission(user, 'shifts:manage') &&
+              hasPermission(user, 'warranties:manage') &&
+              !hasPermission(user, 'reports:cost') && (
+                <Link to="/dashboard/warranties" className="sk-btn sk-btn-primary">
+                  <Wrench className="size-4" aria-hidden="true" />
+                  Mở phiếu bảo hành
+                </Link>
+              )}
+            {!hasPermission(user, 'pos:sell') &&
+              hasPermission(user, 'receipts:post') &&
+              !hasPermission(user, 'users:manage') && (
+                <Link to="/dashboard/receipts" className="sk-btn sk-btn-primary">
+                  <ScanBarcode className="size-4" aria-hidden="true" />
+                  Quét nhập kho IMEI
+                </Link>
+              )}
           </div>
         </div>
 
@@ -333,6 +864,59 @@ export function Overview() {
           </div>
         )}
       </section>
+
+      {/* Role-Specific Actionable Work Queues */}
+      {workQueueGroups.length > 0 && (
+        <section aria-label="Hàng đợi công việc theo vai trò" className="space-y-4">
+          {workQueueGroups.map((group) => {
+            const GroupIcon = group.icon;
+            return (
+              <div
+                key={group.id}
+                className="rounded-[28px] bg-white p-6 shadow-[2px_4px_12px_rgba(0,0,0,0.06)]"
+              >
+                <div className="mb-4 flex items-center gap-3">
+                  <span className="flex size-10 items-center justify-center rounded-2xl bg-[#e8f2fc] text-[#0071e3]">
+                    <GroupIcon className="size-5" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#1d1d1f]">{group.title}</h2>
+                    <p className="text-xs text-[#6e6e73]">{group.subtitle}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {group.items.map((item) => (
+                    <Link
+                      key={item.id}
+                      to={item.to}
+                      className="group flex items-start justify-between gap-3 rounded-2xl bg-[#f5f5f7] p-4 transition-colors hover:bg-[#e8f2fc]/60 no-underline"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-[#1d1d1f] group-hover:text-[#0071e3]">
+                          {item.label}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#6e6e73] leading-relaxed">
+                          {item.detail}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        {item.badgeText ? (
+                          <StatusBadge tone={item.tone} label={item.badgeText} />
+                        ) : (
+                          <StatusBadge
+                            tone={item.tone}
+                            label={item.count > 0 ? `${item.count} chờ` : '0 chờ'}
+                          />
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {/* Financial KPIs (Reports permission) */}
       {canReadReports && report && (
@@ -465,7 +1049,7 @@ export function Overview() {
               <Link
                 key={item.to}
                 to={item.to}
-                className="group flex items-start gap-3.5 rounded-[24px] bg-white p-5 shadow-[2px_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[2px_6px_16px_rgba(0,0,0,0.1)]"
+                className="group flex items-start gap-3.5 rounded-[24px] bg-white p-5 shadow-[2px_4px_12px_rgba(0,0,0,0.06)] transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-[2px_6px_16px_rgba(0,0,0,0.1)] no-underline"
               >
                 <span
                   className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${item.accent}`}

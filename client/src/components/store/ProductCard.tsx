@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, Smartphone } from 'lucide-react';
+import { ChevronRight, Heart, Smartphone } from 'lucide-react';
 import type { ProductDTO, ProductVariantDTO } from '../../contracts/types';
 import { formatVnd } from '../../contracts/format';
+import { useAuth } from '../../features/auth/AuthContext';
 
 interface ProductCardProps {
   product: ProductDTO;
@@ -29,6 +30,8 @@ function resolveColorHex(color: string, explicitHex?: string): string {
 }
 
 export function ProductCard({ product, layout = 'shelf', className = '' }: ProductCardProps) {
+  const { isProductSaved, toggleSavedProduct } = useAuth();
+  const saved = isProductSaved(product._id);
   const activeVariants = useMemo(
     () => product.variants.filter((v) => v.active !== false),
     [product.variants],
@@ -66,6 +69,25 @@ export function ProductCard({ product, layout = 'shelf', className = '' }: Produ
     <article
       className={`sk-pcard ${layout === 'grid' ? 'is-grid' : ''} ${className}`}
     >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void toggleSavedProduct(product._id, product.name);
+        }}
+        aria-label={saved ? `Bỏ lưu ${product.name}` : `Lưu ${product.name} vào yêu thích`}
+        aria-pressed={saved}
+        title={saved ? 'Bỏ lưu' : 'Lưu sản phẩm'}
+        className={`absolute right-4 top-4 z-10 inline-flex size-9 items-center justify-center rounded-full border-0 transition-colors cursor-pointer ${
+          saved
+            ? 'bg-[#fdecec] text-[#e30000]'
+            : 'bg-[#f5f5f7]/90 text-[#6e6e73] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]'
+        }`}
+      >
+        <Heart className={`size-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
+      </button>
+
       <Link
         to={`/products/${product._id}`}
         className="sk-pcard-img-wrap group block focus-visible:outline-none"

@@ -138,3 +138,16 @@ const outboxSchema = new Schema({
     lastError: { type: String },
 }, { collection: 'outbox', timestamps: true, autoIndex: false });
 export const Outbox = mongoose.model('Outbox', outboxSchema);
+const heroCarouselSchema = new Schema({
+    mode: { type: String, enum: ['random', 'custom'], default: 'random', required: true },
+    images: { type: [String], default: [] },
+    imageOpacity: { type: Number, default: 0.34, min: 0.05, max: 1, required: true },
+    scrimOpacity: { type: Number, default: 0.72, min: 0, max: 0.95, required: true },
+    autoplayMs: { type: Number, default: 5500, min: 2500, max: 15000, required: true },
+}, { _id: false });
+const storeSettingSchema = new Schema({
+    key: { type: String, required: true, trim: true },
+    heroCarousel: { type: heroCarouselSchema },
+    updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+}, { collection: 'store_settings', timestamps: true, autoIndex: false });
+export const StoreSetting = mongoose.model('StoreSetting', storeSettingSchema);

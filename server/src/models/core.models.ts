@@ -367,3 +367,42 @@ const outboxSchema = new Schema<IOutbox>(
 );
 
 export const Outbox = mongoose.model<IOutbox>('Outbox', outboxSchema);
+
+// 11. StoreSetting (`store_settings`) — storefront appearance & hero carousel config
+export interface IHeroCarouselConfig {
+  mode: 'random' | 'custom';
+  images: string[];
+  imageOpacity: number;
+  scrimOpacity: number;
+  autoplayMs: number;
+}
+
+export interface IStoreSetting extends mongoose.Document {
+  key: string;
+  heroCarousel?: IHeroCarouselConfig;
+  updatedBy?: mongoose.Types.ObjectId;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+const heroCarouselSchema = new Schema<IHeroCarouselConfig>(
+  {
+    mode: { type: String, enum: ['random', 'custom'], default: 'random', required: true },
+    images: { type: [String], default: [] },
+    imageOpacity: { type: Number, default: 0.34, min: 0.05, max: 1, required: true },
+    scrimOpacity: { type: Number, default: 0.72, min: 0, max: 0.95, required: true },
+    autoplayMs: { type: Number, default: 5500, min: 2500, max: 15000, required: true },
+  },
+  { _id: false },
+);
+
+const storeSettingSchema = new Schema<IStoreSetting>(
+  {
+    key: { type: String, required: true, trim: true },
+    heroCarousel: { type: heroCarouselSchema },
+    updatedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+  },
+  { collection: 'store_settings', timestamps: true, autoIndex: false },
+);
+
+export const StoreSetting = mongoose.model<IStoreSetting>('StoreSetting', storeSettingSchema);

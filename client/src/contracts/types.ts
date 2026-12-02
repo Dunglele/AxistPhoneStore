@@ -590,9 +590,54 @@ export interface UserDTO {
   roles: UserRole[];
   canViewCost?: boolean;
   customerId?: string;
+  savedProductIds?: string[];
   active: boolean;
   sessionVersion: number;
   createdAt?: string;
+}
+
+export interface AccountProfileDTO {
+  user: UserDTO;
+  customer: CustomerDTO | null;
+  stats: {
+    totalOrders: number;
+    activeOrders: number;
+    completedOrders: number;
+    totalSpent: string;
+    warrantyCount: number;
+    savedCount: number;
+  };
+}
+
+export interface DeviceWarrantyLookupDTO {
+  imei: string;
+  sku: string;
+  productName: string;
+  status: DeviceStatus;
+  orderCode?: string;
+  soldAt?: string;
+  warrantyMonths?: number;
+  warrantyExpiresAt?: string;
+  inWarranty: boolean;
+  condition?: DeviceConditionDTO;
+  warrantyTickets: Array<{
+    _id: string;
+    code: string;
+    status: WarrantyStatus;
+    issueDescription: string;
+    diagnosis?: string;
+    inWarranty: boolean;
+    createdAt?: string;
+  }>;
+}
+
+export interface HeroCarouselConfigDTO {
+  mode: 'random' | 'custom';
+  images: string[];
+  imageOpacity: number;
+  scrimOpacity: number;
+  autoplayMs: number;
+  updatedAt?: string;
 }
 
 export interface ApiErrorPayload {

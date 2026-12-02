@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Check,
   ChevronRight,
+  Heart,
   Minus,
   Plus,
   RefreshCw,
@@ -17,8 +18,12 @@ import type { CategoryDTO, ProductDTO, ProductVariantDTO } from '../../contracts
 import { formatVnd } from '../../contracts/format';
 import { MOCK_CATEGORIES, MOCK_PRODUCTS } from '../../mocks/fixtures';
 import { useCart } from '../../features/cart/CartContext';
+import { useAuth } from '../../features/auth/AuthContext';
 import { StatusBadge } from '../../components/store/StatusBadge';
 import { ErrorState, PageSkeleton } from '../../components/store/FeedbackStates';
+import { ShelfHeader } from '../../components/store/ShelfHeader';
+import { HorizontalShelf } from '../../components/store/HorizontalShelf';
+import { ProductCard } from '../../components/store/ProductCard';
 
 const ENV_USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
@@ -44,9 +49,11 @@ export function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { addItem } = useCart();
+  const { isProductSaved, toggleSavedProduct } = useAuth();
 
   const [product, setProduct] = useState<ProductDTO | null>(null);
   const [category, setCategory] = useState<CategoryDTO | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<ProductDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [demoMode, setDemoMode] = useState(ENV_USE_MOCK);
@@ -70,11 +77,21 @@ export function ProductDetail() {
           MOCK_PRODUCTS.find((p) => p._id === id || p.slug === id) ?? MOCK_PRODUCTS[0] ?? null;
         if (!found) {
           setError('Không tìm thấy sản phẩm trong dữ liệu mẫu.');
+          setRelatedProducts([]);
         } else {
           setProduct(found);
           setCategory(MOCK_CATEGORIES.find((c) => c._id === found.categoryId) ?? null);
           const firstActive = found.variants.find((v) => v.active !== false) ?? found.variants[0];
           setSelectedSku(firstActive?.sku ?? '');
+          setActiveImageIdx(0);
+          setQuantity(1);
+          const sameCat = MOCK_PRODUCTS.filter(
+            (p) => p._id !== found._id && p.categoryId === found.categoryId,
+          );
+          const others = MOCK_PRODUCTS.filter(
+            (p) => p._id !== found._id && p.categoryId !== found.categoryId,
+          );
+          setRelatedProducts([...sameCat, ...others].slice(0, 6));
           setError('');
         }
         setLoading(false);
@@ -84,18 +101,42 @@ export function ProductDetail() {
       setLoading(true);
       setError('');
       try {
-        const [prodRes, catRes] = await Promise.all([
+        const [prodRes, catRes, allProdRes] = await Promise.all([
           api.get(`/products/${encodeURIComponent(id)}`, { signal }),
           api.get('/categories', { signal }).catch(() => ({ data: [] })),
+          api.get('/products', { params: { limit: 16 }, signal }).catch(() => ({ data: [] })),
         ]);
         const prod: ProductDTO = prodRes.data?.data ?? prodRes.data;
         const catList: CategoryDTO[] = Array.isArray(catRes.data)
           ? catRes.data
           : (catRes.data?.data ?? []);
+        const allProds: ProductDTO[] = Array.isArray(allProdRes.data)
+          ? allProdRes.data
+          : (allProdRes.data?.data ?? []);
         setProduct(prod);
         setCategory(catList.find((c) => c._id === prod.categoryId) ?? null);
         const firstActive = prod.variants.find((v) => v.active !== false) ?? prod.variants[0];
         setSelectedSku(firstActive?.sku ?? '');
+        setActiveImageIdx(0);
+        setQuantity(1);
+
+        // Prioritize same category or same brand, then fill with other active products
+        const sameCategory = allProds.filter(
+          (p) => p._id !== prod._id && p.categoryId === prod.categoryId,
+        );
+        const sameBrand = allProds.filter(
+          (p) =>
+            p._id !== prod._id &&
+            p.categoryId !== prod.categoryId &&
+            p.brand.toLowerCase() === prod.brand.toLowerCase(),
+        );
+        const otherActive = allProds.filter(
+          (p) =>
+            p._id !== prod._id &&
+            p.categoryId !== prod.categoryId &&
+            p.brand.toLowerCase() !== prod.brand.toLowerCase(),
+        );
+        setRelatedProducts([...sameCategory, ...sameBrand, ...otherActive].slice(0, 6));
       } catch (err) {
         if (signal?.aborted) return;
         setError(errorMessage(err));
@@ -105,6 +146,10 @@ export function ProductDetail() {
     },
     [id, demoMode],
   );
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [id]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -281,7 +326,8 @@ export function ProductDetail() {
   }
 
   return (
-    <div className="sk-gutter-box py-8 pb-16">
+    <div>
+      <div className="sk-gutter-box py-8 pb-12">
       {/* Breadcrumb */}
       <nav aria-label="Đường dẫn sản phẩm" className="mb-6 flex flex-wrap items-center gap-1.5 text-xs text-[#6e6e73]">
         <Link to="/" className="text-inherit no-underline hover:text-[#1d1d1f]">
@@ -307,10 +353,10 @@ export function ProductDetail() {
       </nav>
 
       {/* Main Split Configurator */}
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-        {/* Left Sticky Gallery */}
-        <div className="lg:col-span-7 lg:sticky lg:top-16">
-          <div className="flex aspect-square max-h-[540px] w-full items-center justify-center rounded-[28px] bg-white p-8 shadow-[2px_4px_12px_rgba(0,0,0,0.08)]">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+        {/* Left Gallery + Highlights Column (balances right configurator with zero dead whitespace) */}
+        <div className="lg:col-span-7 flex flex-col gap-5">
+          <div className="flex h-[360px] sm:h-[460px] w-full items-center justify-center rounded-[28px] bg-white p-6 sm:p-10 shadow-[2px_4px_12px_rgba(0,0,0,0.08)]">
             {isCurrentImgBroken ? (
               <div className="flex flex-col items-center justify-center text-[#86868b]">
                 <Smartphone className="size-16 mb-3" aria-hidden="true" />
@@ -320,9 +366,7 @@ export function ProductDetail() {
               <img
                 src={currentImg}
                 alt={`${product.name} — ${selectedVariant?.color ?? ''}`}
-                width={480}
-                height={480}
-                className="max-h-[440px] w-auto object-contain"
+                className="h-[290px] sm:h-[370px] w-auto max-w-full rounded-2xl object-contain"
                 onError={() =>
                   setBrokenImages((prev) => ({
                     ...prev,
@@ -334,7 +378,7 @@ export function ProductDetail() {
           </div>
 
           {galleryImages.length > 1 && (
-            <div className="mt-4 flex flex-wrap justify-center gap-3" aria-label="Ảnh sản phẩm khác">
+            <div className="flex flex-wrap justify-center gap-3" aria-label="Ảnh sản phẩm khác">
               {galleryImages.map((imgUrl, idx) => (
                 <button
                   key={imgUrl}
@@ -351,16 +395,51 @@ export function ProductDetail() {
                   <img
                     src={imgUrl}
                     alt=""
-                    className="max-h-full max-w-full object-contain"
+                    className="max-h-full max-w-full rounded-lg object-contain"
                   />
                 </button>
               ))}
             </div>
           )}
+
+          {/* Product Highlights & Quick Specs directly below thumbnails */}
+          {(product.description || specRows.length > 0) && (
+            <div className="rounded-[24px] bg-white p-6 shadow-[2px_4px_12px_rgba(0,0,0,0.06)] space-y-5">
+              {product.description && (
+                <div>
+                  <h2 className="sk-shelf-header text-[20px] text-[#1d1d1f] m-0">Điểm nổi bật.</h2>
+                  <p className="mt-2.5 text-[15px] leading-relaxed text-[#424245]">
+                    {product.description}
+                  </p>
+                </div>
+              )}
+
+              {specRows.length > 0 && (
+                <div className={product.description ? 'pt-4 border-t border-[#e8e8ed]' : ''}>
+                  <h3 id="specs-heading" className="text-sm font-semibold text-[#1d1d1f] m-0">
+                    Thông số kỹ thuật chính
+                  </h3>
+                  <dl className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {specRows.map((row) => (
+                      <div
+                        key={row.key}
+                        className="flex flex-col rounded-2xl bg-[#f5f5f7] px-4 py-3"
+                      >
+                        <dt className="text-xs font-medium text-[#6e6e73]">{row.label}</dt>
+                        <dd className="mt-0.5 text-sm font-semibold text-[#1d1d1f]">
+                          {row.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Right Variant Configurator */}
-        <div className="lg:col-span-5 flex flex-col gap-6">
+        {/* Right Sticky Variant Configurator */}
+        <div className="lg:col-span-5 lg:sticky lg:top-16 flex flex-col gap-5">
           <div>
             {product.violator && (
               <p className="sk-caption font-semibold text-[#b64400] mb-1">
@@ -534,6 +613,23 @@ export function ProductDetail() {
               >
                 Xem giỏ hàng
               </Link>
+              <button
+                type="button"
+                onClick={() => void toggleSavedProduct(product._id, product.name)}
+                aria-label={isProductSaved(product._id) ? 'Bỏ khỏi mục đã lưu' : 'Lưu vào mục yêu thích'}
+                aria-pressed={isProductSaved(product._id)}
+                className={`inline-flex h-[46px] items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors cursor-pointer ${
+                  isProductSaved(product._id)
+                    ? 'border-[#e30000]/30 bg-[#fdecec] text-[#e30000]'
+                    : 'border-[#d2d2d7] bg-white text-[#1d1d1f] hover:bg-[#f5f5f7]'
+                }`}
+              >
+                <Heart
+                  className={`size-4 ${isProductSaved(product._id) ? 'fill-current' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>{isProductSaved(product._id) ? 'Đã lưu' : 'Lưu'}</span>
+              </button>
             </div>
           </div>
 
@@ -557,43 +653,39 @@ export function ProductDetail() {
           </div>
         </div>
       </div>
+      </div>
 
-      {/* Product Description & Dynamic Technical Specifications */}
-      <section className="mt-14 grid grid-cols-1 gap-8 lg:grid-cols-12" aria-labelledby="specs-heading">
-        {product.description && (
-          <div className="lg:col-span-5 rounded-[28px] bg-white p-7 shadow-[2px_4px_12px_rgba(0,0,0,0.06)]">
-            <h2 className="sk-shelf-header text-[22px] text-[#1d1d1f] m-0">Điểm nổi bật.</h2>
-            <p className="sk-body mt-4 text-[#424245]">{product.description}</p>
-          </div>
-        )}
-
-        <div
-          className={`${
-            product.description ? 'lg:col-span-7' : 'lg:col-span-12'
-          } rounded-[28px] bg-white p-7 shadow-[2px_4px_12px_rgba(0,0,0,0.06)]`}
-        >
-          <h2 id="specs-heading" className="sk-shelf-header text-[22px] text-[#1d1d1f] m-0">
-            Thông số kỹ thuật.
-          </h2>
-          {specRows.length === 0 ? (
-            <p className="mt-4 text-sm text-[#6e6e73]">Đang cập nhật thông số chi tiết.</p>
-          ) : (
-            <dl className="mt-4 divide-y divide-[#e8e8ed]">
-              {specRows.map((row) => (
-                <div
-                  key={row.key}
-                  className="grid grid-cols-1 gap-1 py-3 sm:grid-cols-3 sm:gap-4"
-                >
-                  <dt className="text-sm font-medium text-[#6e6e73]">{row.label}</dt>
-                  <dd className="text-sm font-semibold text-[#1d1d1f] sm:col-span-2">
-                    {row.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
-      </section>
+      {/* Related Products Shelf */}
+      {relatedProducts.length > 0 && (
+        <section className="sk-shelf pt-4 pb-16" aria-labelledby="related-products-heading">
+          <ShelfHeader
+            id="related-products-heading"
+            main="Sản phẩm liên quan."
+            secondary={
+              category
+                ? `Khám phá thêm lựa chọn nổi bật trong ${category.name} và hệ sinh thái Axist.`
+                : 'Có thể bạn cũng sẽ yêu thích.'
+            }
+            action={
+              <Link
+                to={
+                  category
+                    ? `/products?categoryId=${encodeURIComponent(category._id)}`
+                    : '/products'
+                }
+                className="sk-price text-[#0066cc] no-underline hover:underline whitespace-nowrap"
+              >
+                Xem thêm →
+              </Link>
+            }
+          />
+          <HorizontalShelf ariaLabel="Sản phẩm liên quan" scrollStep={333}>
+            {relatedProducts.map((rel) => (
+              <ProductCard key={rel._id} product={rel} layout="shelf" />
+            ))}
+          </HorizontalShelf>
+        </section>
+      )}
     </div>
   );
 }

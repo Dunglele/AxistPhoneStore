@@ -93,8 +93,8 @@ export const handleSettleCod = async (req, res, next) => {
 };
 // Sub-router for mounting at `/shipments` if preferred
 export const shipmentsSubRouter = Router();
-shipmentsSubRouter.get('/', requireToken, requirePermission(['shipments:manage', 'orders:read']), handleListShipments);
-shipmentsSubRouter.get('/:id', requireToken, requirePermission(['shipments:manage', 'orders:read']), handleGetShipment);
+shipmentsSubRouter.get('/', requireToken, requirePermission(['shipments:manage', 'orders:read', 'payments:capture']), handleListShipments);
+shipmentsSubRouter.get('/:id', requireToken, requirePermission(['shipments:manage', 'orders:read', 'payments:capture']), handleGetShipment);
 shipmentsSubRouter.post('/', requireToken, requirePermission('shipments:manage'), handleCreateShipment);
 shipmentsSubRouter.post('/:id/settle-cod', requireToken, requirePermission(['payments:capture', 'shipments:manage']), handleSettleCod);
 // Default router for mounting at `/` (handles both `/shipments/*` and `/shipping/events`, matching master.routes.ts)

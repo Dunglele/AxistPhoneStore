@@ -5,6 +5,7 @@ import { DashboardLayout } from './DashboardLayout';
 import { api, errorMessage } from '../api/client';
 import type { UserDTO, UserRole } from '../contracts/types';
 import { hasPermission, ROLE_LABELS } from '../contracts/permissions';
+import { useAuth } from '../features/auth/AuthContext';
 import {
   ErrorState,
   PageSkeleton,
@@ -31,6 +32,7 @@ function normalizeUser(raw: Partial<UserDTO> & { _id?: string; name?: string; em
 
 export function AuthenticatedDashboard() {
   const navigate = useNavigate();
+  const { setUserFromAuth } = useAuth();
   const [user, setUser] = useState<UserDTO | null>(null);
   const [error, setError] = useState('');
   const [attempt, retry] = useState(0);
@@ -45,7 +47,9 @@ export function AuthenticatedDashboard() {
           navigate('/login', { replace: true });
           return;
         }
-        setUser(normalizeUser(payload));
+        const normalized = normalizeUser(payload);
+        setUser(normalized);
+        setUserFromAuth(normalized);
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
@@ -61,6 +65,7 @@ export function AuthenticatedDashboard() {
   async function logout() {
     try {
       await api.post('/auth/logout');
+      setUserFromAuth(null);
       navigate('/login', { replace: true });
     } catch (err) {
       setError(errorMessage(err));

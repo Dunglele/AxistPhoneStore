@@ -10,19 +10,19 @@ interface CategoryNavProps {
 function getCategoryArtwork(category: CategoryDTO): string | null {
   const key = `${category.code} ${category.slug} ${category.name}`.toLowerCase();
   if (key.includes('used') || key.includes('thu-cu') || key.includes('thu cũ')) {
-    return '/images/products/iphone-15-pro-used.svg';
+    return 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro.jpg';
   }
   if (key.includes('phone') || key.includes('smartphone')) {
-    return '/images/products/iphone-16-pro-desert.svg';
+    return 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg';
   }
   if (key.includes('watch') || key.includes('đồng hồ')) {
-    return '/images/products/watch-s10-black.svg';
+    return 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=320&q=80';
   }
   if (key.includes('tablet') || key.includes('bảng')) {
-    return '/images/products/tablet-pro.svg';
+    return 'https://fdn2.gsmarena.com/vv/bigpic/apple-ipad-air-11-2025.jpg';
   }
   if (key.includes('acc') || key.includes('phu-kien') || key.includes('phụ kiện')) {
-    return '/images/products/charger-65w.svg';
+    return 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=320&q=80';
   }
   return null;
 }
@@ -61,7 +61,8 @@ export function CategoryNav({ categories, activeCategoryId }: CategoryNavProps) 
                     alt=""
                     width={76}
                     height={76}
-                    className="max-h-[76px] w-auto object-contain"
+                    loading="lazy"
+                    className="max-h-[72px] max-w-[76px] w-auto rounded-xl object-contain"
                   />
                 ) : (
                   <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-xs">
