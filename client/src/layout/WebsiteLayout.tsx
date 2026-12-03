@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Navbar } from './slices/Navbar';
 import { Footer } from './slices/Footer';
+import { MessengerAiChat } from '../components/store/MessengerAiChat';
 
 export function WebsiteLayout() {
   return (
@@ -10,6 +11,7 @@ export function WebsiteLayout() {
         <Outlet />
       </main>
       <Footer />
+      <MessengerAiChat />
     </div>
   );
 }

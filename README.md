@@ -43,6 +43,7 @@
 - **Tài chính chuẩn xác & Kiểm soát nội bộ (Maker-Checker):** Toàn bộ tiền tệ lưu bằng `Decimal128` (VND), giá do server quyết định (authoritative pricing), snapshot giá vốn theo từng thiết bị, tách bạch người lập / người duyệt trên PO, kiểm kê, chốt ca, đổi trả và thu cũ.
 - **Trải nghiệm người dùng toàn diện, Storefront Builder & Hiệu năng mượt mà:** Giao diện Storefront theo hệ thống thiết kế Apple StoreKit (`#f5f5f7`, `28px` radius, `#0071e3`, logo thương hiệu monochrome tối giản, Mega Dropdown 60fps+), **Trung tâm tài khoản 6 phân hệ** cho khách đăng nhập, **Storefront CMS (`/dashboard/storefront`)** cho phép chỉnh sửa toàn bộ các section kệ **`sk-shelf`** (thêm mới theo 4 mẫu, sắp xếp thứ tự, bật/tắt, chọn nguồn sản phẩm động/thủ công, tùy biến thẻ Editorial & cột 2 thẻ xếp chồng `313×240`, tùy biến kệ sản phẩm liên quan) và **Hero Carousel** kèm xem trước WYSIWYG trực tiếp, **Upload ảnh Signed Cloudinary qua Backend** (không lộ secret), form thêm/sửa sản phẩm cô lập state (`ProductEditorModal`) không giật lag và **phân trang thống nhất (`PaginationBar`) trên toàn bộ 18 màn hình danh sách/bảng**.
 - **Axist SEO Suite chuẩn Plugin WordPress (Yoast SEO / Rank Math — `/dashboard/seo`):** Quản trị toàn diện SEO On-page & Technical SEO gồm **SEO Audit tự động (chấm điểm 0–100)**, trình chỉnh sửa Snippet có **xem trước Google SERP Desktop/Mobile & thẻ chia sẻ Facebook/Zalo**, hộp tối ưu SEO riêng cho từng sản phẩm tích hợp sẵn trong `ProductEditorModal` (kèm nút tự động tối ưu hàng loạt), xuất **Schema.org JSON-LD** (`MobilePhoneStore`, `WebSite SearchAction`, `Product + Offer VND`, `CollectionPage`, `BreadcrumbList`), **XML Sitemap động (`/sitemap.xml`)**, **`robots.txt` động (`/robots.txt`)**, xác minh Google/Bing Webmaster và **Redirect Manager 301/302**.
+- **Trợ lý AI Chat giao diện Facebook Messenger PC (`MessengerAiChat` + n8n Webhook):** Nút chat nổi mang biểu tượng Axist ở góc dưới phải toàn bộ Storefront, mở cửa sổ hội thoại chuẩn Messenger Desktop (bong bóng gom nhóm, hiệu ứng đang gõ, nút 👍/Gửi, gợi ý câu hỏi nhanh, thẻ sản phẩm bấm xem trực tiếp). Hỗ trợ kết nối thẳng workflow AI **n8n** qua biến môi trường `VITE_N8N_CHAT_WEBHOOK_URL` và tự động fallback về AI tra cứu trực tiếp API cửa hàng khi chưa cấu hình n8n.
 - **Báo cáo tài chính & Phân tích trực quan:** Biểu đồ miền (AreaChart gradient) dòng tiền theo chuỗi ngày liên tục (`dailySeries`) & biểu đồ cột (BarChart) sản phẩm bán chạy bằng Recharts theo múi giờ `Asia/Ho_Chi_Minh`, đi kèm bộ lệnh seed 30 sản phẩm đa dạng và 26 ngày dữ liệu phân tích lịch sử.
 
 ```mermaid
@@ -158,6 +159,7 @@ MongoDB Cloud Atlas mặc định đã chạy dưới dạng Replica Set nên h�
 | `VITE_CLOUDINARY_CLOUD_NAME` | *(tùy chọn, fallback)* | Cloud Name Cloudinary nếu muốn dùng Unsigned Upload phía client khi backend chưa cấu hình `CLOUDINARY_URL` |
 | `VITE_CLOUDINARY_UPLOAD_PRESET` | *(tùy chọn, fallback)* | Unsigned Upload Preset của Cloudinary |
 | `VITE_CLOUDINARY_FOLDER` | `axist-phone-store/products` | Thư mục lưu trữ ảnh khi dùng chế độ Unsigned Upload |
+| `VITE_N8N_CHAT_WEBHOOK_URL` | `http://localhost:5678/webhook/axist-chatbot` | *(Tùy chọn)* URL Webhook n8n cho widget Trợ lý AI (để trống sẽ tự dùng AI tra cứu trực tiếp API cửa hàng) |
 
 > **Lưu ý bảo mật:** Tuyệt đối không đưa `CLOUDINARY_URL` hay bất kỳ API secret nào vào biến tiền tố `VITE_*` hoặc commit lên Git. Thứ tự ưu tiên tải ảnh của Frontend là: **(1) Backend Signed Upload (`/api/uploads/image`) → (2) Unsigned Cloudinary Preset → (3) Nén ảnh `<canvas>` cục bộ**.
 
@@ -184,7 +186,7 @@ Toàn bộ 7 tài khoản vai trò được tạo tự động qua lệnh `npm -
 ## 6. Bản Đồ Màn Hình (Storefront & Dashboard)
 
 ### Khu vực Cửa hàng công khai & Thành viên (Storefront)
-- `/` — Trang chủ Storefront (GlobalNav với logo monochrome tối giản & Mega Dropdown, Hero Carousel + tiêu đề/mô tả động từ CMS, Category Nav, các section kệ `sk-shelf` hoàn toàn động từ quản trị, Quick Links, Schema JSON-LD `MobilePhoneStore` & `WebSite`)
+- `/` — Trang chủ Storefront (GlobalNav với logo monochrome tối giản & Mega Dropdown, Hero Carousel + tiêu đề/mô tả động từ CMS, Category Nav, các section kệ `sk-shelf` hoàn toàn động từ quản trị, Quick Links, Schema JSON-LD `MobilePhoneStore` & `WebSite`, nút chat Trợ lý AI kiểu Messenger PC)
 - `/products` — Danh mục & Tìm kiếm đa điều kiện đồng bộ URL (lọc động theo thuộc tính danh mục, phân trang `PaginationBar`, meta SEO động & `CollectionPage` JSON-LD)
 - `/products/:id` — Chi tiết sản phẩm (Gallery, chọn biến thể màu/dung lượng, tồn khả dụng, thông số động, kệ sản phẩm liên quan tùy biến từ CMS, Schema `Product` + `Offer` VND & `BreadcrumbList`)
 - `/cart` & `/checkout` — Giỏ hàng & Đặt hàng online (tự điền sổ địa chỉ, kiểm tra giá authoritative, áp mã khuyến mãi, tự động `noindex, nofollow`)
@@ -262,8 +264,8 @@ npm --prefix server run benchmark
 
 | Hạng mục | Kết quả xác minh |
 | :--- | :--- |
-| **Oxlint (`--deny-warnings`)** | **PASS** — `0 warnings, 0 errors` (`104` file client + `71` file server) |
-| **TypeScript & Vite Build** | **PASS** — `2,804` modules client + `0` lỗi server |
+| **Oxlint (`--deny-warnings`)** | **PASS** — `0 warnings, 0 errors` (`106` file client + `71` file server) |
+| **TypeScript & Vite Build** | **PASS** — `2,806` modules client + `0` lỗi server |
 | **Real-DB Acceptance Suite (`npm test`)** | **20/20 PASS, 0 failed, 0 skipped** — phủ `T01–T37`, `N01–N09`, Member Hub, RBAC Audit Logs, Hero CMS & Reconciliation (`ok: true`) |
 | **Benchmark Truy Vấn (50k products / 60k events)** | Lọc động `specifications.$**` nhanh hơn **14.6x** (giảm **99.56%** docs quét); Device timeline nhanh hơn **8.01x** |
 | **Tranh Chấp Đồng Thời (`2/1` & `101/100`)** | `succeeded=100, outOfStock=1, transientConflict=0` — **0 oversell**, **0 tồn kho âm**, mỗi thiết bị gắn đúng 1 đơn hàng duy nhất |
@@ -298,7 +300,7 @@ AxistPhoneStore/
 │   │   └── axist-logo.png        # Logo thương hiệu monochrome trên GlobalNav
 │   └── src/
 │       ├── api/                  # Axios client (credentials, CSRF header, idempotency)
-│       ├── components/           # StoreKit UI, DynamicShelfSection, PaginationBar, ProductEditorModal, SeoSnippetBox, shadcn/ui
+│       ├── components/           # StoreKit UI, DynamicShelfSection, MessengerAiChat, PaginationBar, ProductEditorModal, SeoSnippetBox, shadcn/ui
 │       ├── contracts/            # DTO types, RBAC permissions, formatters (VND, VN TZ)
 │       ├── features/             # AuthContext, CartContext, seo/ (SeoContext, seoAnalyzer)
 │       ├── layout/               # WebsiteLayout, DashboardLayout, Navbar, Footer, Sidebar
@@ -306,7 +308,7 @@ AxistPhoneStore/
 │       │   ├── auth/             # Login & Signup
 │       │   ├── website/          # Home, Catalog, ProductDetail, CartCheckout, AccountCenter, About, Contact
 │       │   └── dashboard/        # 22 màn hình quản trị (bao gồm StorefrontShelvesEditor & SeoPluginPage)
-│       ├── services/             # Image upload service (Backend Signed Cloudinary + Fallback)
+│       ├── services/             # imageUpload.ts (Cloudinary + Fallback), aiChatService.ts (n8n Webhook + Store AI)
 │       └── styles/               # Apple StoreKit design tokens & CSS (storekit.css)
 └── server/                       # Backend API (Express 5 + Mongoose 9 + TypeScript)
     ├── .env.example
@@ -337,7 +339,7 @@ Hệ thống đã cấu hình sẵn để deploy 2 project Vercel độc lập t
    - Biến môi trường trên Vercel Backend: `NODE_ENV=production`, `MONGO_URI` (MongoDB Atlas có `/axist_phone_store`), `JWT_SECRET` (≥ 32 ký tự), `CLIENT_ORIGIN` (domain Frontend Vercel), `PAYMENT_WEBHOOK_SECRET`, `CLOUDINARY_URL` (tùy chọn).
 2. **Frontend Project (`Root Directory: client`):**
    - [`client/vercel.json`](./client/vercel.json) đã khai báo sẵn reverse-proxy cùng origin cho `/api/:path*`, `/sitemap.xml` và `/robots.txt` tới Backend Vercel trước SPA fallback `/(.*) → /index.html`, giúp cookie `HttpOnly` hoạt động ổn định và Googlebot đọc được Sitemap/Robots trực tiếp trên domain chính.
-   - Biến môi trường Frontend: để mặc định `VITE_API_URL=/api` (đi qua rewrite của `client/vercel.json`).
+   - Biến môi trường Frontend: để mặc định `VITE_API_URL=/api` (đi qua rewrite của `client/vercel.json`) và tùy chọn `VITE_N8N_CHAT_WEBHOOK_URL` nếu kết nối workflow chatbot n8n.
 
 ### Lưu ý triển khai Production (Self-hosted / Docker)
 1. Phục vụ thư mục `client/dist` với **SPA history fallback** (`index.html`), và reverse-proxy đường dẫn `/api/*`, `/sitemap.xml`, `/robots.txt` tới Express **trước** SPA fallback trên cùng một HTTPS origin (để cookie `HttpOnly` + `SameSite` hoạt động đúng).
