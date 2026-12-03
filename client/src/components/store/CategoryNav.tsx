@@ -10,19 +10,19 @@ interface CategoryNavProps {
 function getCategoryArtwork(category: CategoryDTO): string | null {
   const key = `${category.code} ${category.slug} ${category.name}`.toLowerCase();
   if (key.includes('used') || key.includes('thu-cu') || key.includes('thu cũ')) {
-    return 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-15-pro.jpg';
+    return 'https://res.cloudinary.com/nwg4jdeq/image/upload/v1796230931/axist-phone-store/products/xqrnjshckgvjmgtmtuqe.png';
   }
   if (key.includes('phone') || key.includes('smartphone')) {
-    return 'https://fdn2.gsmarena.com/vv/bigpic/apple-iphone-16-pro-max.jpg';
+    return 'https://res.cloudinary.com/nwg4jdeq/image/upload/v1796231005/axist-phone-store/products/uzendp0jmrkecbvc3vyv.png';
   }
   if (key.includes('watch') || key.includes('đồng hồ')) {
-    return 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=320&q=80';
+    return 'https://res.cloudinary.com/nwg4jdeq/image/upload/v1796229987/axist-phone-store/products/logwhnuzhpkztxvu9upv.png';
   }
   if (key.includes('tablet') || key.includes('bảng')) {
-    return 'https://fdn2.gsmarena.com/vv/bigpic/apple-ipad-air-11-2025.jpg';
+    return 'https://res.cloudinary.com/nwg4jdeq/image/upload/v1796269139/axist-phone-store/products/ttznuqkpmtfr5yh0qvpg.png';
   }
   if (key.includes('acc') || key.includes('phu-kien') || key.includes('phụ kiện')) {
-    return 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=320&q=80';
+    return 'https://res.cloudinary.com/nwg4jdeq/image/upload/v1796269302/axist-phone-store/products/btlifogiwhhgtjz3pf4r.png';
   }
   return null;
 }
